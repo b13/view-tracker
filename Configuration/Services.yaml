@@ -8,6 +8,10 @@ services:
     resource: ../Classes/*
     exclude: ../Classes/{DTO,Event}/*
 
+  # The ViewHelper fetches it with GeneralUtility::makeInstance().
+  B13\ViewTracker\Service\PixelRenderer:
+    public: true
+
   b13viewTracker.storage:
     class: B13\ViewTracker\Storage\DatabaseStorage
 

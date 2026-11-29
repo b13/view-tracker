@@ -172,6 +172,61 @@ view_tracker:
 
 After changing the value, flush TYPO3 caches so the ViewHelper re-renders.
 
+### Records on Detail Pages
+
+A detail page that shows many records, such as news articles, events or
+products, would otherwise count as one page. View Tracker also stores which
+record the page showed, in the columns `record_table` and `record_uid`, so
+you can tell which article was read.
+
+The record comes from the arguments of the page's route, when the page is
+rendered:
+
+- **Automatically** for every route enhancer argument mapped by a
+  `PersistedAliasMapper` with a `tableName`, the usual setup for detail
+  pages. This covers most extensions without configuration.
+- **EXT:news without route enhancer** is set up by default, through the site
+  setting `view_tracker.records`. Add other detail pages without route
+  enhancer there, as `table:argument/path`:
+
+```yaml
+view_tracker:
+  records:
+    - 'tx_news_domain_model_news:tx_news_pi1/news'
+    - 'tx_shop_domain_model_product:tx_shop_detail/product'
+```
+
+Only these arguments count. Pagination and other parameters never create a
+record. Translations count for the record in the default language. To switch
+the automatic detection off, set `view_tracker.recordDetection: false`.
+
+The pixel carries the record with a signature based on the TYPO3
+`encryptionKey`, so the public tracking endpoint cannot be used to count
+records the website did not render. A pixel without a valid signature still
+counts the page, just without a record. After the `encryptionKey` changes,
+cached pages count without record until the cache is renewed.
+
+A detail view without a route argument, such as an Extbase action that
+finds its record in another way, can set the record with a listener for
+`B13\ViewTracker\Event\ResolveTrackedRecordEvent`:
+
+```php
+#[AsEventListener]
+final class TrackProduct
+{
+    public function __invoke(ResolveTrackedRecordEvent $event): void
+    {
+        $uid = (int)($event->request->getQueryParams()['product'] ?? 0);
+        if ($uid > 0) {
+            $event->setRecord(new TrackedRecord('tx_shop_product', $uid));
+        }
+    }
+}
+```
+
+Use the uid of the record in the default language. Rows counted before this
+version have no record.
+
 ## Upgrading from 1.0
 
 The tracking endpoint moved from `/_pixel` to `/_b13vt`. If your templates use
@@ -188,7 +243,7 @@ packages:
 
 | Package | Stored per view | Read from the request, then discarded |
 |---|---|---|
-| `b13/view-tracker` | page ID, page type, primary browser language (e.g. `de-de`), timestamp | `User-Agent` (to skip obvious bots), host name of the referring page and campaign parameters (both ignored without the Pro package) |
+| `b13/view-tracker` | page ID, page type, primary browser language (e.g. `de-de`), timestamp, on detail pages the record shown (table and uid, e.g. a news article) | `User-Agent` (to skip obvious bots), host name of the referring page and campaign parameters (both ignored without the Pro package) |
 | `b13/view-tracker-pro` | browser name, operating system name, device type (no versions), host name of the referring page without `www.` (e.g. `google.com`), or `(internal)` / `(unknown)`, campaign parameters `utm_source`, `utm_medium`, `utm_campaign` in a normalized form (e.g. `newsletter`) | `User-Agent` (parsed, then discarded) |
 | `b13/view-tracker-geoip` | country code (e.g. `DE`) | client IP address (looked up in a local database, never stored or sent anywhere) |
 | `b13/view-tracker-cdn-country` | country code (e.g. `DE`) | country header set by the CDN (no IP address involved) |
@@ -196,6 +251,11 @@ packages:
 Without the Pro package and a country package, the columns `browser`, `os`,
 `device_type`, `country`, `referrer`, `utm_source`, `utm_medium` and
 `utm_campaign` stay empty.
+
+On a detail page, the pixel names the record the page shows, such as a news
+article, as table name and uid. It comes from the page's route when the page
+is rendered, not from the address in the browser, so the path and slug of the
+page never leave the browser either.
 
 The referring page is known only to the browser. The pixel script reduces it
 to the host name before sending it, so the path, query string and fragment of
@@ -224,7 +284,8 @@ IP addresses and headers. These are outside the scope of this extension.
 Suggested wording for a privacy policy (adapt it to the installed packages):
 
 > We count page views on this website with the TYPO3 extension View Tracker.
-> For each page view, we store the page, the time, the browser language and,
+> For each page view, we store the page, on detail pages the article or item
+> shown, the time, the browser language and,
 > where applicable, the browser, the operating system, the device type, the
 > country, the domain of the website that linked to the page and the campaign
 > named in the link (for example a newsletter). We do not

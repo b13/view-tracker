@@ -43,6 +43,8 @@ class DatabaseStorage implements StorageInterface
                 'utm_source' => $trackingData->utmSource,
                 'utm_medium' => $trackingData->utmMedium,
                 'utm_campaign' => $trackingData->utmCampaign,
+                'record_table' => $trackingData->recordTable,
+                'record_uid' => $trackingData->recordUid,
             ],
             [
                 'page' => ParameterType::INTEGER,
@@ -57,6 +59,8 @@ class DatabaseStorage implements StorageInterface
                 'utm_source' => ParameterType::STRING,
                 'utm_medium' => ParameterType::STRING,
                 'utm_campaign' => ParameterType::STRING,
+                'record_table' => ParameterType::STRING,
+                'record_uid' => ParameterType::INTEGER,
             ]
         );
     }

@@ -23,6 +23,10 @@ class TrackingData
     public string $utmSource = '';
     public string $utmMedium = '';
     public string $utmCampaign = '';
+    /** Table of the record a detail page showed, such as tx_news_domain_model_news */
+    public string $recordTable = '';
+    /** Its uid in the default language */
+    public int $recordUid = 0;
     public bool $skipTracking = false;
 
     public function __construct(
