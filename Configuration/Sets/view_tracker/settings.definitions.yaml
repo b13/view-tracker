@@ -11,3 +11,7 @@ settings:
     type: string
     default: ''
     label: 'Comma-separated BE user group UIDs that may see the view-tracker statistics widget in the Page module. Empty (default) means no group restriction — every non-admin sees it. Ignored when visibleForAdminsOnly is true. Admins always see the widget.'
+  view_tracker.pageTypes:
+    type: string
+    default: ''
+    label: 'Adds the pixel to every page of these page types without <vt:pixel /> in a template: a comma-separated list such as "0" or "0,7", or "*" for every HTML page. Empty (default) adds nothing. A page whose template already renders <vt:pixel /> keeps that pixel and is not counted twice.'

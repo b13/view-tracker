@@ -1,0 +1,21 @@
+page = PAGE
+page.10 = TEXT
+page.10.value = <p>Hello</p>
+
+withViewHelper = PAGE
+withViewHelper.typeNum = 7
+withViewHelper.10 = FLUIDTEMPLATE
+withViewHelper.10.template = TEXT
+withViewHelper.10.template.value = <html xmlns:vt="http://typo3.org/ns/B13/ViewTracker/ViewHelpers" data-namespace-typo3-fluid="true"><p>Hello</p><vt:pixel /></html>
+
+json = PAGE
+json.typeNum = 8
+json.config.disableAllHeaderCode = 1
+json.config.additionalHeaders.10.header = Content-Type: application/json
+json.10 = TEXT
+json.10.value = {"hello":"world"}
+
+plain = PAGE
+plain.typeNum = 9
+plain.10 = TEXT
+plain.10.value = <p>Plain</p>
