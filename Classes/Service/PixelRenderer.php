@@ -24,18 +24,31 @@ use TYPO3\CMS\Frontend\Page\PageInformation;
  * Renders the markup that requests the pixel for the current page: a small
  * script plus a plain pixel for browsers without JavaScript. Shared by the
  * ViewHelper and the site setting, so both count a page the same way.
+ *
+ * On a detail page the pixel names the record it shows, with a signature,
+ * see RecordResolver. It never carries the path or slug of the page.
  */
 final class PixelRenderer
 {
     public const DEFAULT_ENDPOINT = '/_b13vt';
     private const SCRIPT_PATH = 'EXT:view_tracker/Resources/Public/JavaScript/b13vt.js';
 
+    public function __construct(
+        private readonly RecordResolver $recordResolver,
+    ) {}
+
     public function render(ServerRequestInterface $request): string
     {
         $src = $this->getSource($request);
-        if ($src === '') {
-            return '';
-        }
+        return $src === '' ? '' : $this->renderSource($src, $request);
+    }
+
+    /**
+     * The markup for a pixel URL from getSource(), so a caller that already
+     * has the URL does not resolve the record a second time.
+     */
+    public function renderSource(string $src, ServerRequestInterface $request): string
+    {
         $img = '<img src="' . $src . '" style="position: fixed; z-index: -1000;" alt="" role="presentation" width="1" height="1" loading="eager">';
         // The script adds the referring host name, which only the browser
         // knows. Without JavaScript the plain pixel is requested instead.
@@ -62,6 +75,10 @@ final class PixelRenderer
         $type = $request->getAttribute('routing')?->getPageType();
         if ($type) {
             $src .= '&amp;type=' . (int)$type;
+        }
+        $record = $this->recordResolver->resolve($request, $pageId);
+        if ($record !== null) {
+            $src .= '&amp;rt=' . $record->table . '&amp;ru=' . $record->uid . '&amp;rs=' . $this->recordResolver->sign($pageId, $record);
         }
         return $src;
     }

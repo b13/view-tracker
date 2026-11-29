@@ -14,6 +14,8 @@ namespace B13\ViewTracker\Tests\Functional\Middleware;
 
 use B13\ViewTracker\Event\EnrichTrackingDataEvent;
 use B13\ViewTracker\Middleware\TrackViewMiddleware;
+use B13\ViewTracker\DTO\TrackedRecord;
+use B13\ViewTracker\Service\RecordResolver;
 use B13\ViewTracker\Service\StatisticsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -59,6 +61,43 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
         self::assertSame('de-de', $rows[0]['language']);
         self::assertSame('', $rows[0]['referrer']);
         self::assertEqualsWithDelta(time(), (int)$rows[0]['timestamp'], 5);
+    }
+
+    #[Test]
+    public function signedRecordIsCountedWithThePage(): void
+    {
+        $signature = $this->get(RecordResolver::class)->sign(12, new TrackedRecord('tx_news_domain_model_news', 34));
+
+        $this->process($this->pixelRequest('/_b13vt?page=12&rt=tx_news_domain_model_news&ru=34&rs=' . $signature));
+
+        $rows = $this->countedViews();
+        self::assertSame('tx_news_domain_model_news', $rows[0]['record_table']);
+        self::assertSame(34, (int)$rows[0]['record_uid']);
+    }
+
+    public static function unsignedRecordProvider(): \Generator
+    {
+        yield 'no signature' => ['&rt=tx_news_domain_model_news&ru=34'];
+        yield 'wrong signature' => ['&rt=tx_news_domain_model_news&ru=34&rs=0123456789abcdef'];
+        yield 'signature of another uid' => ['&rt=tx_news_domain_model_news&ru=35&rs=' . 'SIGN:34'];
+        yield 'signature of another page' => ['&rt=tx_news_domain_model_news&ru=34&rs=' . 'SIGN13:34'];
+        yield 'invalid table' => ['&rt=pages;DROP&ru=34&rs=0123456789abcdef'];
+    }
+
+    #[Test]
+    #[DataProvider('unsignedRecordProvider')]
+    public function recordWithoutValidSignatureCountsThePageOnly(string $query): void
+    {
+        $resolver = $this->get(RecordResolver::class);
+        $query = (string)preg_replace_callback('/SIGN(\d*):(\d+)/', static fn(array $m): string => $resolver->sign((int)($m[1] ?: 12), new TrackedRecord('tx_news_domain_model_news', (int)$m[2])), $query);
+
+        $this->process($this->pixelRequest('/_b13vt?page=12' . $query));
+
+        $rows = $this->countedViews();
+        self::assertCount(1, $rows, 'the view is counted, not dropped');
+        self::assertSame(12, (int)$rows[0]['page']);
+        self::assertSame('', $rows[0]['record_table']);
+        self::assertSame(0, (int)$rows[0]['record_uid']);
     }
 
     public static function botUserAgentProvider(): \Generator
@@ -221,6 +260,7 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
             new StreamFactory(),
             new ResponseFactory(),
             $eventDispatcher,
+            $this->get(RecordResolver::class),
         );
         return $subject->process($request, $handler);
     }

@@ -11,6 +11,8 @@ CREATE TABLE tx_view_tracker_count (
 	utm_source varchar(100) DEFAULT '' NOT NULL,
 	utm_medium varchar(100) DEFAULT '' NOT NULL,
 	utm_campaign varchar(100) DEFAULT '' NOT NULL,
+	record_table varchar(64) DEFAULT '' NOT NULL,
+	record_uid int(11) unsigned DEFAULT 0 NOT NULL,
 	KEY page (page),
 	KEY page_time (page,timestamp),
 	KEY page_type (page,pagetype),
@@ -18,5 +20,6 @@ CREATE TABLE tx_view_tracker_count (
 	KEY language (language),
 	KEY browser (browser),
 	KEY os (os),
-	KEY device_type (device_type)
+	KEY device_type (device_type),
+	KEY record (record_table,record_uid,timestamp)
 );

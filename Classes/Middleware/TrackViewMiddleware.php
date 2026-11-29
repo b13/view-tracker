@@ -14,6 +14,7 @@ namespace B13\ViewTracker\Middleware;
 
 use B13\ViewTracker\DTO\TrackingData;
 use B13\ViewTracker\Event\EnrichTrackingDataEvent;
+use B13\ViewTracker\Service\RecordResolver;
 use B13\ViewTracker\Service\StatisticsService;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -37,6 +38,7 @@ final readonly class TrackViewMiddleware implements MiddlewareInterface
         protected StreamFactory $streamFactory,
         protected ResponseFactoryInterface $responseFactory,
         protected EventDispatcherInterface $eventDispatcher,
+        protected RecordResolver $recordResolver,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -54,6 +56,14 @@ final readonly class TrackViewMiddleware implements MiddlewareInterface
 
                 $trackingData = new TrackingData($pageId, $pageType);
                 $trackingData->language = $this->parseLanguage($request->getHeaderLine('Accept-Language'));
+                // A record without a valid signature was not rendered by the
+                // website: the view counts for the page only.
+                $query = $request->getQueryParams();
+                $record = $this->recordResolver->verify($pageId, (string)($query['rt'] ?? ''), (int)($query['ru'] ?? 0), (string)($query['rs'] ?? ''));
+                if ($record !== null) {
+                    $trackingData->recordTable = $record->table;
+                    $trackingData->recordUid = $record->uid;
+                }
 
                 if ($this->isBot($request->getHeaderLine('User-Agent'))) {
                     return $this->pixelResponse();

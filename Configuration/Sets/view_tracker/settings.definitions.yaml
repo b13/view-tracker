@@ -15,3 +15,12 @@ settings:
     type: string
     default: ''
     label: 'Adds the pixel to every page of these page types without <vt:pixel /> in a template: a comma-separated list such as "0" or "0,7", or "*" for every HTML page. Empty (default) adds nothing. A page whose template already renders <vt:pixel /> keeps that pixel and is not counted twice.'
+  view_tracker.recordDetection:
+    type: bool
+    default: true
+    label: 'Count the record a detail page shows, such as a news article, for every route argument that a PersistedAliasMapper with a tableName maps. The pixel then carries the table and uid of the record, signed, but never the path or slug.'
+  view_tracker.records:
+    type: stringlist
+    default:
+      - 'tx_news_domain_model_news:tx_news_pi1/news'
+    label: 'Further arguments that name a record, as "table:argument/path", for detail pages without route enhancer. EXT:news is set up by default.'

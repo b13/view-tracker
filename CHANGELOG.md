@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Views per record on detail pages.** On a detail page, the pixel also
+  names the record the page shows, such as a news article, and the new
+  columns `record_table` and `record_uid` store it. The record comes from
+  the route of the page when it is rendered: automatically for every
+  route enhancer argument mapped by a `PersistedAliasMapper`, and for
+  EXT:news without route enhancer through the new site setting
+  `view_tracker.records`. The pixel carries the record with a signature and
+  never the path of the page. `ResolveTrackedRecordEvent` sets the record
+  for other detail views. Requires a database schema update.
 - **Pixel without template change.** The site setting `view_tracker.pageTypes`
   adds the pixel to every page of the listed page types, or with `*` to every
   HTML page, so no template needs `<vt:pixel />`. Pages stay cacheable,

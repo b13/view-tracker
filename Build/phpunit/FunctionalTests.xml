@@ -13,6 +13,8 @@
         </testsuite>
     </testsuites>
     <php>
+        <!-- Each test boots TYPO3 anew in the same process. -->
+        <ini name="memory_limit" value="1G"/>
         <const name="TYPO3_TESTING_FUNCTIONAL_REMOVE_ERROR_HANDLER" value="true"/>
         <env name="TYPO3_CONTEXT" value="Testing"/>
         <env name="typo3DatabaseDriver" value="pdo_sqlite" force="false"/>

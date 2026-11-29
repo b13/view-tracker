@@ -65,7 +65,7 @@ final readonly class AddPixelToPageListener
         if ($src === '' || str_contains($content, 'data-src="' . $src . '"')) {
             return $content;
         }
-        return substr($content, 0, $position) . $this->pixelRenderer->render($request) . substr($content, $position);
+        return substr($content, 0, $position) . $this->pixelRenderer->renderSource($src, $request) . substr($content, $position);
     }
 
     /**
