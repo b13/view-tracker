@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Pixel without template change.** The site setting `view_tracker.pageTypes`
+  adds the pixel to every page of the listed page types, or with `*` to every
+  HTML page, so no template needs `<vt:pixel />`. Pages stay cacheable,
+  translated pages count with their own ID, and a page that already renders
+  the ViewHelper is not counted twice. Off by default.
+
 ## [1.3.2] — 2026-11-27
 
 ### Fixed

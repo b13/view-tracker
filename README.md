@@ -19,8 +19,9 @@ composer require b13/view-tracker
 
 ## Including the Pixel
 
-Add the pixel to your main template. Make sure to use the localized page ID
-if you want to track language versions separately.
+Add the pixel to your main template, or let a site setting add it to every
+page (option 3). Make sure to use the localized page ID if you want to track
+language versions separately.
 
 ### Option 1: `<img>` tag
 
@@ -45,6 +46,39 @@ View Tracker Pro.
 <vt:pixel />
 </html>
 ```
+
+### Option 3: Site setting, no template change
+
+The site setting `view_tracker.pageTypes` adds the same markup as the
+ViewHelper before the closing `</body>` tag of every page of the listed page
+types. Import the site set in `config/sites/<id>/config.yaml`:
+
+```yaml
+dependencies:
+  - b13/view-tracker
+```
+
+Then name the page types in `config/sites/<id>/settings.yaml`:
+
+```yaml
+view_tracker:
+  pageTypes: '0'
+```
+
+| Value | Pages that get the pixel |
+|---|---|
+| `''` (default) | none, the setting is off |
+| `'0'` or `'0,7'` | pages of these page types (`type` parameter, 0 for normal pages) |
+| `'*'` | every HTML page |
+
+The pixel becomes part of the cached page, so pages stay cacheable and a page
+served from the cache is counted, too. Translated pages are counted with their
+own ID. Responses without a closing `</body>` tag, such as JSON, XML, or
+fragments for AJAX requests, are left alone. A page whose template already
+renders `<vt:pixel />` keeps that pixel and is not counted twice, unless the
+ViewHelper sits in an uncached part of the page (`USER_INT`, `COA_INT`); then
+use either the ViewHelper or the setting, not both. Flush TYPO3 caches after
+changing the value.
 
 ## Page Module Statistics
 
