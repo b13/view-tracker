@@ -129,7 +129,7 @@ final class AddPixelToPageListenerTest extends FunctionalTestCase
     {
         $this->writeSiteConfiguration('9, 8');
 
-        self::assertStringContainsString('data-src="/_b13vt?page=1&amp;type=9"', $this->fetch('https://example.com/?type=9'));
+        self::assertStringContainsString('data-src="/_b13vt?page=1&amp;type=9&amp;ts=', $this->fetch('https://example.com/?type=9'));
         self::assertSame(0, $this->countPixels($this->fetch('https://example.com/')));
         // Type 8 is listed, but it is no HTML document.
         self::assertSame('{"hello":"world"}', $this->fetch('https://example.com/?type=8'));

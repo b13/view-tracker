@@ -83,6 +83,20 @@ final class RecordResolver
     }
 
     /**
+     * The signature of a page type other than 0, so that the pixel can only
+     * count page types the website rendered.
+     */
+    public function signPageType(int $pageId, int $pageType): string
+    {
+        return substr($this->hashService->hmac('type|' . $pageId . '|' . $pageType, self::SIGNATURE_SECRET), 0, self::SIGNATURE_LENGTH);
+    }
+
+    public function verifyPageType(int $pageId, int $pageType, string $signature): bool
+    {
+        return strlen($signature) === self::SIGNATURE_LENGTH && hash_equals($this->signPageType($pageId, $pageType), $signature);
+    }
+
+    /**
      * The record of a pixel request, if its signature fits the page.
      */
     public function verify(int $pageId, string $table, int $uid, string $signature): ?TrackedRecord

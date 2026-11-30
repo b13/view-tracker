@@ -218,8 +218,17 @@ the automatic detection off, set `view_tracker.recordDetection: false`.
 The pixel carries the record with a signature based on the TYPO3
 `encryptionKey`, so the public tracking endpoint cannot be used to count
 records the website did not render. A pixel without a valid signature still
-counts the page, just without a record. After the `encryptionKey` changes,
-cached pages count without record until the cache is renewed.
+counts the page, just without a record. A page type other than 0 is signed
+the same way, so the page types in the statistics are the ones the website
+rendered; without a valid signature the view counts as page type 0. After the
+`encryptionKey` changes, cached pages count without record and as page type 0
+until the cache is renewed.
+
+The endpoint counts only page IDs that fit the database column. A request
+with an ID that does not fit, or with parameters in another form than the
+pixel sends, gets the pixel but is not counted. If the storage fails, for
+example before the database schema is updated, the endpoint still answers
+with the pixel and logs a warning.
 
 A detail view without a route argument, such as an Extbase action that
 finds its record in another way, can set the record with a listener for
