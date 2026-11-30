@@ -93,7 +93,9 @@ their own.
 On a detail page, a table below the charts lists the ten records the page
 showed most since tracking began, such as news articles, with their title,
 type, and views across all languages of the page. A record deleted since then keeps its views and is
-marked as deleted. Pages without records show no table. See
+marked as deleted. A record the editor may not see, because the table is not
+allowed for listing or the page it is stored on is not accessible, shows as
+table and uid only. Pages without records show no table. See
 [Records on Detail Pages](#records-on-detail-pages).
 
 ## Configuration
