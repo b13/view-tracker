@@ -24,6 +24,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Http\StreamFactory;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -57,7 +58,7 @@ final readonly class TrackViewMiddleware implements MiddlewareInterface
         if (!in_array($request->getUri()->getPath(), PixelRenderer::getAcceptedEndpointPaths($site, $request->getUri()->getHost()), true) || !($query['page'] ?? false)) {
             return $handler->handle($request);
         }
-        if (isset($request->getCookieParams()[$this->getBackendCookieName()])) {
+        if (isset($request->getCookieParams()[BackendUserAuthentication::getCookieName()])) {
             return $this->pixelResponse();
         }
         // Everything below is client input: a value that does not fit is
@@ -139,11 +140,6 @@ final readonly class TrackViewMiddleware implements MiddlewareInterface
         return $type;
     }
 
-    private function getBackendCookieName(): string
-    {
-        $name = $GLOBALS['TYPO3_CONF_VARS']['BE']['cookieName'] ?? '';
-        return is_string($name) && $name !== '' ? $name : 'be_typo_user';
-    }
 
     /**
      * Simple bot detection — covers 95%+ of bot traffic.

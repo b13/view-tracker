@@ -222,7 +222,7 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
     #[Test]
     public function viewsOfEditorsWithAnotherCookieNameAreNotCounted(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['BE']['cookieName'] = 'editor_session';
+        $GLOBALS['TYPO3_CONF_VARS']['BE']['cookieName'] = ' editor_session ';
 
         $this->process($this->pixelRequest('/_b13vt?page=12')->withCookieParams(['editor_session' => 'abc']));
 
