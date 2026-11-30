@@ -7,6 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Grouped counts for the Page module.** The new optional
+  `PageStatisticsInterface` counts the views of several pages in one query
+  each for the totals, the bars of a period, and the page types. The charts
+  of the Page module use it instead of one query per page and bar.
+  `DatabaseStorage` implements it. A storage that extends `DatabaseStorage`
+  and overrides `getViewsForPage()` keeps the previous way until it
+  implements the new methods, too.
+
+### Changed
+
+- **Page type only with signature.** The pixel signs a page type other than
+  0, like the record of a detail page. A request with an unsigned page type
+  counts as page type 0, so nobody can fill the statistics with invented
+  page types. Pages cached before the update count as page type 0 until the
+  cache is renewed.
+- **Page types per page.** The page type chart shows the page types the page
+  itself was viewed with, at most the 20 most viewed, instead of every page
+  type of the installation.
+- **Columns `page`, `pagetype`, and `timestamp` are `NOT NULL`.** Requires a
+  database schema update.
+
+### Fixed
+
+- **Invalid pixel requests.** A page ID that does not fit the column, or
+  parameters sent as arrays, no longer cause a server error; such a request
+  gets the pixel and is not counted. A failing storage logs a warning and
+  still answers with the pixel.
+- **Sites with a path in the base.** On a site such as
+  `https://example.com/blog/`, the pixel is requested below that path, so
+  views are counted.
+- **Hidden translations and workspaces in the Page module.** Hidden and
+  scheduled translations keep their statistics, and a workspace version no
+  longer takes the place of the live page. Only languages the editor may see
+  are shown.
+- **Views at midnight.** A view at the start of a day counted for that day
+  and the day before.
+- **Top records and access rights.** A record from a table or page the
+  editor has no access to shows as table and uid instead of its title.
+- **Record from a route argument without mapper.** Such an argument now needs
+  a valid `cHash`, like a query argument; only arguments resolved by a
+  mapper count without one.
+- **EXT:news without the site set.** The default for `view_tracker.records`
+  applies on sites that do not import the site set, too.
+- **Backend cookie name.** Editors are not counted with a custom
+  `$GLOBALS['TYPO3_CONF_VARS']['BE']['cookieName']` either.
+- **More bots.** Headless browsers, `curl`, `wget`, and common HTTP
+  libraries are not counted.
+- **ViewHelper without request.** `<vt:pixel />` renders nothing instead of
+  failing in a template rendered without request, such as a mail.
+
+### Documentation
+
+- Content Security Policy requirements of the pixel script.
+- Return values of `StorageInterface` for custom storages.
+
 ## [1.4.1] — 2026-11-30
 
 ### Fixed
@@ -44,6 +101,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Links in the README.**
+
+## [1.3.1] — 2026-11-27
+
+Same code as 1.3.0.
 
 ## [1.3.0] — 2026-11-27
 
