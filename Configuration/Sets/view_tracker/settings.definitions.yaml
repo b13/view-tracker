@@ -2,7 +2,7 @@ settings:
   view_tracker.endpoint:
     type: string
     default: '/_b13vt'
-    label: 'URL path of the tracking pixel, below the path of the site base (for a base /blog/ the default becomes /blog/_b13vt), or of a language on a host of its own. Override if a tracker blocklist (EasyPrivacy etc.) starts catching the default.'
+    label: 'URL path of the tracking pixel, below the path of the site base (for a base /blog/ the default becomes /blog/_b13vt), or of a language on a host or port of its own. Override if a tracker blocklist (EasyPrivacy etc.) starts catching the default.'
   view_tracker.pageModuleStatistics.visibleForAdminsOnly:
     type: bool
     default: false

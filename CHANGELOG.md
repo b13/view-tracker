@@ -76,8 +76,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
-- Content Security Policy requirements of the pixel script.
-- Return values of `StorageInterface` for custom storages.
+- **Content Security Policy.** The README says which policy lets the pixel
+  script run.
+- **Custom storages.** The return values of `StorageInterface` are
+  documented.
 
 ## [1.4.1] — 2026-11-30
 
