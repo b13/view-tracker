@@ -252,7 +252,8 @@ The endpoint counts only page IDs that fit the database column. A request
 with an ID that does not fit, or with parameters in another form than the
 pixel sends, gets the pixel but is not counted. If the storage fails, for
 example before the database schema is updated, the endpoint still answers
-with the pixel and logs a warning.
+with the pixel and logs a warning with the class and code of the error, never
+its message, which could quote what the visitor sent.
 
 A detail view without a route argument, such as an Extbase action that
 finds its record in another way, can set the record with a listener for
@@ -264,9 +265,9 @@ final class TrackProduct
 {
     public function __invoke(ResolveTrackedRecordEvent $event): void
     {
-        // Take the uid from what the page rendered, never from the raw
-        // query string: see above.
-        $uid = (int)($event->request->getAttribute('routing')?->getRouteArguments()['product'] ?? 0);
+        // Take the uid from an argument a mapper resolved, never from the
+        // raw query string or an unmapped route argument: see above.
+        $uid = (int)($event->request->getAttribute('routing')?->getStaticArguments()['product'] ?? 0);
         if ($uid > 0) {
             $event->setRecord(new TrackedRecord('tx_shop_product', $uid));
         }

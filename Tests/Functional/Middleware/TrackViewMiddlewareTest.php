@@ -301,6 +301,18 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function endpointWithTrailingSlashIsCounted(): void
+    {
+        $site = $this->site(['view_tracker' => ['endpoint' => '/track/']]);
+
+        $this->process($this->pixelRequest('/track/?page=12', $site));
+        $this->process($this->pixelRequest('/track?page=12', $site));
+
+        self::assertFalse($this->handlerCalled);
+        self::assertCount(2, $this->countedViews());
+    }
+
+    #[Test]
     public function failingListenerStillReturnsThePixel(): void
     {
         $this->listeners[] = static function (): void {
