@@ -53,7 +53,11 @@ final readonly class TrackViewMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
         $query = $request->getQueryParams();
-        if ($request->getUri()->getPath() !== PixelRenderer::getEndpointPath($site) || !($query['page'] ?? false)) {
+        $endpoint = PixelRenderer::getEndpointPath($site);
+        $path = $request->getUri()->getPath();
+        // With a trailing slash too: pages cached while the setting ended
+        // with one still request that path.
+        if (($path !== $endpoint && $path !== $endpoint . '/') || !($query['page'] ?? false)) {
             return $handler->handle($request);
         }
         if (isset($request->getCookieParams()[$this->getBackendCookieName()])) {
@@ -94,7 +98,9 @@ final readonly class TrackViewMiddleware implements MiddlewareInterface
             // A listener or a storage that fails, such as a table missing
             // before the schema update, must not turn every pixel into an
             // error page.
-            $this->logger->warning('Page view could not be stored: {message}', ['message' => $e->getMessage()]);
+            // Class and code only: the message could quote client input,
+            // which never goes to the log.
+            $this->logger->warning('Page view could not be stored: {class} ({code})', ['class' => $e::class, 'code' => $e->getCode()]);
             return $this->pixelResponse();
         }
 
