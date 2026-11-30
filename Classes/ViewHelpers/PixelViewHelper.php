@@ -21,7 +21,7 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
  * Adds the ViewHelper for adding a pixel to the current page.
  *   <html
  *     xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
- *     xmlns:vtr="http://typo3.org/ns/B13/ViewTracker/ViewHelpers"
+ *     xmlns:vt="http://typo3.org/ns/B13/ViewTracker/ViewHelpers"
  *     data-namespace-typo3-fluid="true"
  *   >
  *
@@ -37,7 +37,11 @@ final class PixelViewHelper extends AbstractViewHelper
 
     public function render(): string
     {
-        /** @var ServerRequestInterface $request */
+        // Outside a frontend request, such as in a mail, there is no page
+        // to count.
+        if (!$this->renderingContext->hasAttribute(ServerRequestInterface::class)) {
+            return '';
+        }
         $request = $this->renderingContext->getAttribute(ServerRequestInterface::class);
         return GeneralUtility::makeInstance(PixelRenderer::class)->render($request);
     }

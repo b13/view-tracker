@@ -74,6 +74,17 @@ final class PixelViewHelperTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function nothingIsRenderedWithoutRequest(): void
+    {
+        $context = $this->get(RenderingContextFactory::class)->create();
+        $context->getTemplatePaths()->setTemplateSource(
+            '<html xmlns:vt="http://typo3.org/ns/B13/ViewTracker/ViewHelpers" data-namespace-typo3-fluid="true"><vt:pixel /></html>'
+        );
+
+        self::assertSame('', trim((new TemplateView($context))->render()));
+    }
+
+    #[Test]
     public function nothingIsRenderedWithoutPage(): void
     {
         self::assertSame('', $this->render(['uid' => 0], '0'));
