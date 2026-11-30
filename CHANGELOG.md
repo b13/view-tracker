@@ -13,11 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names the record the page shows, such as a news article, and the new
   columns `record_table` and `record_uid` store it. The record comes from
   the route of the page when it is rendered: automatically for every
-  route enhancer argument mapped by a `PersistedAliasMapper`, and for
-  EXT:news without route enhancer through the new site setting
-  `view_tracker.records`. The pixel carries the record with a signature and
-  never the path of the page. `ResolveTrackedRecordEvent` sets the record
-  for other detail views. Requires a database schema update.
+  route enhancer argument mapped by a `PersistedAliasMapper`, and through
+  the new site setting `view_tracker.records`, preset for EXT:news. Without
+  route enhancer, the record counts only if a valid `cHash` covers it. The
+  pixel carries the record with a signature and never the path of the
+  page. `ResolveTrackedRecordEvent` sets the record for other detail views.
+  Requires a database schema update.
 - **Most viewed records in the Page module.** On a detail page, a table
   below the charts lists the ten records the page showed most, with title,
   type, and views across all languages of the page. Deleted records keep

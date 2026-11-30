@@ -23,4 +23,4 @@ settings:
     type: stringlist
     default:
       - 'tx_news_domain_model_news:tx_news_pi1/news'
-    label: 'Further arguments that name a record, as "table:argument/path", for detail pages without route enhancer. EXT:news is set up by default.'
+    label: 'Further arguments that name a record, as "table:argument/path". They win over the automatic detection. Without route enhancer, an argument counts only if a valid cHash covers it. EXT:news is set up by default.'

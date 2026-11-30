@@ -19,16 +19,21 @@ use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Utility\HttpUtility;
+use TYPO3\CMS\Frontend\Page\CacheHashCalculator;
 
 /**
  * Finds the record a detail page shows, such as a news article, so that
  * the pixel can count it next to the page.
  *
- * The record comes from the arguments of the page's route, never from the
- * address the browser sends. Which arguments count is taken from the
- * route enhancers of the site (every argument mapped by a
- * PersistedAliasMapper with a table) and from the site setting
- * view_tracker.records. Pagination and other arguments never count.
+ * The record comes from the arguments the page's route resolved. Which
+ * arguments count is taken from the site setting view_tracker.records and
+ * from the route enhancers of the site (every argument mapped by a
+ * PersistedAliasMapper with a table). Pagination and other arguments never
+ * count. An entry of view_tracker.records may also come from the query
+ * string, but only if a valid cHash covers it: otherwise anybody could put
+ * any record into the address, and the first such render would be cached
+ * for the plain page.
  *
  * The pixel carries the record with a signature, so nobody can count
  * records that the website did not render.
@@ -39,12 +44,20 @@ final class RecordResolver
     private const SIGNATURE_LENGTH = 16;
     private const TABLE_PATTERN = '/^[a-z0-9_]{1,64}$/';
 
-    /** @var array<string, array<string, string>> argument path => table, per site */
+    private const UID_PATTERN = '/^[1-9][0-9]{0,9}$/';
+
+    /**
+     * Per site: the configured arguments, and per route the detected
+     * arguments in the order of the route path.
+     *
+     * @var array<string, array{configured: array<string, string>, routes: list<list<array{string, string}>>}>
+     */
     private array $argumentsPerSite = [];
 
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly HashService $hashService,
+        private readonly CacheHashCalculator $cacheHashCalculator,
     ) {}
 
     public function resolve(ServerRequestInterface $request, int $pageId): ?TrackedRecord
@@ -82,28 +95,88 @@ final class RecordResolver
     }
 
     /**
-     * @param array<string, string> $trackedArguments argument path => table
+     * @param array{configured: array<string, string>, routes: list<list<array{string, string}>>} $tracked
      */
-    private function fromArguments(array $trackedArguments, PageArguments $routing): ?TrackedRecord
+    private function fromArguments(array $tracked, PageArguments $routing): ?TrackedRecord
     {
-        // Arguments resolved by a route enhancer come first; without an
-        // enhancer, the argument is part of the cHash-protected query.
-        foreach ([$routing->getRouteArguments(), $routing->getArguments()] as $arguments) {
-            foreach ($trackedArguments as $path => $table) {
-                $value = $arguments;
-                foreach (explode('/', $path) as $key) {
-                    $value = is_array($value) ? ($value[$key] ?? null) : null;
+        $routeArguments = $routing->getRouteArguments();
+        // A configured argument is the record the site owner named.
+        foreach ($tracked['configured'] as $path => $table) {
+            $uid = $this->getUid($routeArguments, $path);
+            if ($uid !== null) {
+                return new TrackedRecord($table, $uid);
+            }
+        }
+        // Route arguments come from the one route that matched. That route
+        // has the most mapped arguments filled; its last one in the route
+        // path is the record of the detail page, as in /{category}/{article}.
+        $record = null;
+        $found = 0;
+        foreach ($tracked['routes'] as $route) {
+            $present = [];
+            foreach ($route as [$path, $table]) {
+                $uid = $this->getUid($routeArguments, $path);
+                if ($uid !== null) {
+                    $present[] = new TrackedRecord($table, $uid);
                 }
-                if (is_scalar($value) && preg_match('/^[1-9][0-9]{0,9}$/', (string)$value) === 1) {
-                    return new TrackedRecord($table, (int)$value);
-                }
+            }
+            if (count($present) > $found) {
+                $found = count($present);
+                $record = end($present);
+            }
+        }
+        if ($record !== null) {
+            return $record;
+        }
+        // Without an enhancer, a configured argument is part of the query.
+        foreach ($tracked['configured'] as $path => $table) {
+            $uid = $this->getUid($routing->getDynamicArguments(), $path);
+            if ($uid !== null && $this->isCoveredByCacheHash($routing, $path, $uid)) {
+                return new TrackedRecord($table, $uid);
             }
         }
         return null;
     }
 
+    private function getUid(array $arguments, string $path): ?int
+    {
+        $value = $arguments;
+        foreach (explode('/', $path) as $key) {
+            $value = is_array($value) ? ($value[$key] ?? null) : null;
+        }
+        return is_scalar($value) && preg_match(self::UID_PATTERN, (string)$value) === 1 ? (int)$value : null;
+    }
+
     /**
-     * @return array<string, string> argument path => table
+     * Whether the request carries a valid cHash that includes the argument,
+     * calculated the same way as TYPO3's PageArgumentValidator.
+     */
+    private function isCoveredByCacheHash(PageArguments $routing, string $path, int $uid): bool
+    {
+        $cacheHash = $routing->getArguments()['cHash'] ?? '';
+        if (!is_scalar($cacheHash) || (string)$cacheHash === '') {
+            return false;
+        }
+        $parameters = $routing->getDynamicArguments();
+        $parameters['id'] = $routing->getPageId();
+        $relevant = $this->cacheHashCalculator->getRelevantParameters(HttpUtility::buildQueryString($parameters));
+        $calculated = $this->cacheHashCalculator->calculateCacheHash($relevant);
+        if (!hash_equals($calculated, (string)$cacheHash)) {
+            $legacy = !empty($GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['fallbackToLegacyHash'])
+                && method_exists($this->cacheHashCalculator, 'calculateLegacyCacheHash')
+                ? $this->cacheHashCalculator->calculateLegacyCacheHash($relevant)
+                : '';
+            if ($legacy === '' || !hash_equals($legacy, (string)$cacheHash)) {
+                return false;
+            }
+        }
+        $segments = explode('/', $path);
+        $name = array_shift($segments) . implode('', array_map(static fn(string $key): string => '[' . $key . ']', $segments));
+        return (string)($relevant[$name] ?? '') === (string)$uid;
+    }
+
+    /**
+     * @return array{configured: array<string, string>, routes: list<list<array{string, string}>>}
      */
     private function getTrackedArguments(Site $site): array
     {
@@ -112,30 +185,32 @@ final class RecordResolver
             return $this->argumentsPerSite[$identifier];
         }
         $settings = $site->getSettings();
-        $arguments = (bool)$settings->get('view_tracker.recordDetection', true)
+        $routes = (bool)$settings->get('view_tracker.recordDetection', true)
             ? $this->detectFromRouteEnhancers($site->getConfiguration()['routeEnhancers'] ?? [])
             : [];
+        $configured = [];
         // Read from the settings tree: a list without set definition is
         // flattened into one key per entry otherwise.
         $records = $settings->getAll()['view_tracker']['records'] ?? [];
         foreach (is_array($records) ? $records : [] as $entry) {
             // "table:argument/path", for example "tx_news_domain_model_news:tx_news_pi1/news"
             [$table, $path] = array_map('trim', explode(':', (string)$entry, 2)) + [1 => ''];
-            if (preg_match(self::TABLE_PATTERN, $table) === 1 && $path !== '') {
-                $arguments[trim($path, '/')] = $table;
+            if (preg_match(self::TABLE_PATTERN, $table) === 1 && trim($path, '/') !== '') {
+                $configured[trim($path, '/')] = $table;
             }
         }
-        return $this->argumentsPerSite[$identifier] = $arguments;
+        return $this->argumentsPerSite[$identifier] = ['configured' => $configured, 'routes' => $routes];
     }
 
     /**
-     * Every route argument that a PersistedAliasMapper maps to a table.
+     * Per route, every argument that a PersistedAliasMapper maps to a table,
+     * in the order of the route path.
      *
-     * @return array<string, string> argument path => table
+     * @return list<list<array{string, string}>> per route: [argument path, table]
      */
     private function detectFromRouteEnhancers(mixed $enhancers): array
     {
-        $arguments = [];
+        $routes = [];
         foreach (is_array($enhancers) ? $enhancers : [] as $enhancer) {
             if (!is_array($enhancer) || !is_array($enhancer['aspects'] ?? null)) {
                 continue;
@@ -150,23 +225,35 @@ final class RecordResolver
                 continue;
             }
             $namespace = $this->getNamespace($enhancer);
-            $mappings = [is_array($enhancer['_arguments'] ?? null) ? $enhancer['_arguments'] : []];
-            foreach (is_array($enhancer['routes'] ?? null) ? $enhancer['routes'] : [] as $route) {
-                $mappings[] = is_array($route['_arguments'] ?? null) ? $route['_arguments'] : [];
-            }
-            foreach ($mappings as $mapping) {
-                foreach ($mapping as $placeholder => $argument) {
-                    if (isset($tables[$placeholder]) && is_string($argument) && $argument !== '') {
-                        $arguments[ltrim($namespace . '/' . $argument, '/')] = $tables[$placeholder];
+            $enhancerArguments = is_array($enhancer['_arguments'] ?? null) ? $enhancer['_arguments'] : [];
+            $definitions = is_array($enhancer['routes'] ?? null) ? $enhancer['routes'] : [$enhancer];
+            foreach ($definitions as $definition) {
+                if (!is_array($definition)) {
+                    continue;
+                }
+                $routeArguments = is_array($definition['_arguments'] ?? null) ? $definition['_arguments'] : [];
+                // Without a route path, every mapped placeholder may occur.
+                $placeholders = array_keys($tables);
+                if (is_string($definition['routePath'] ?? null)) {
+                    preg_match_all('/\{([^}?]+)\??\}/', $definition['routePath'], $matches);
+                    $placeholders = $matches[1];
+                }
+                $route = [];
+                foreach ($placeholders as $placeholder) {
+                    if (!isset($tables[$placeholder])) {
+                        continue;
+                    }
+                    $argument = $routeArguments[$placeholder] ?? $enhancerArguments[$placeholder] ?? $placeholder;
+                    if (is_string($argument) && $argument !== '') {
+                        $route[] = [ltrim($namespace . '/' . $argument, '/'), $tables[$placeholder]];
                     }
                 }
-            }
-            // A placeholder without an _arguments entry is the argument itself.
-            foreach ($tables as $placeholder => $table) {
-                $arguments[ltrim($namespace . '/' . $placeholder, '/')] ??= $table;
+                if ($route !== []) {
+                    $routes[] = $route;
+                }
             }
         }
-        return $arguments;
+        return $routes;
     }
 
     /**

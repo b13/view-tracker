@@ -13,8 +13,10 @@ declare(strict_types=1);
 namespace B13\ViewTracker\Tests\Functional\EventListener;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Frontend\Page\CacheHashCalculator;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -26,6 +28,29 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 final class RecordTrackingTest extends FunctionalTestCase
 {
     protected array $testExtensionsToLoad = ['b13/view-tracker'];
+
+    /**
+     * The testing framework puts the page cache on the NullBackend. A real
+     * backend is needed to see what the page cache stores.
+     */
+    protected array $configurationToUseInTestInstance = [
+        // Off in installations set up before TYPO3 v10: a page is rendered
+        // even if its query has no cHash. The record must not count then.
+        'FE' => [
+            'cacheHash' => ['enforceValidation' => false],
+        ],
+        'SYS' => [
+            'caching' => [
+                'cacheConfigurations' => [
+                    'pages' => [
+                        'backend' => Typo3DatabaseBackend::class,
+                        // Uncompressed, so the test can read the entry.
+                        'options' => ['compression' => false],
+                    ],
+                ],
+            ],
+        ],
+    ];
 
     protected function setUp(): void
     {
@@ -57,10 +82,28 @@ final class RecordTrackingTest extends FunctionalTestCase
         $this->writeSiteConfiguration();
 
         $first = $this->pixelOf($this->fetch('https://example.com/item/apple'));
-        $cached = $this->pixelOf($this->fetch('https://example.com/item/apple'));
 
-        self::assertStringContainsString('ru=3', $cached);
-        self::assertSame($first, $cached);
+        $entries = $this->getConnectionPool()->getConnectionForTable('cache_pages')
+            ->select(['content'], 'cache_pages')->fetchFirstColumn();
+        self::assertCount(1, $entries);
+        self::assertStringContainsString($first, (string)$entries[0]);
+        self::assertStringContainsString('ru=3', $first);
+        self::assertSame($first, $this->pixelOf($this->fetch('https://example.com/item/apple')));
+    }
+
+    #[Test]
+    public function recordFromTheQueryNeedsAValidCacheHash(): void
+    {
+        $this->writeSiteConfiguration(['records' => ['pages:product']]);
+        // Without enforceValidation the page is rendered, see above.
+
+        self::assertStringNotContainsString('rt=', $this->pixelOf($this->fetch('https://example.com/?product=3')));
+
+        $cacheHash = $this->get(CacheHashCalculator::class)->generateForParameters('id=1&product=3');
+        self::assertStringContainsString(
+            'rt=pages&amp;ru=3&amp;',
+            $this->pixelOf($this->fetch('https://example.com/?product=3&cHash=' . $cacheHash))
+        );
     }
 
     #[Test]
