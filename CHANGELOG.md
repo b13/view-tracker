@@ -42,9 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Sites with a path in the base.** On a site such as
   `https://example.com/blog/`, the pixel is requested below that path, so
   views are counted. A setting that already names the base path
-  (`/blog/_b13vt`) keeps working, and the plain path is still counted for
-  pages cached before. A language on a host of its own with a path, such as
-  `https://example.de/de/`, is counted below that path, too. The endpoint
+  (`/blog/_b13vt`) keeps working. A language on a host or port of its own
+  with a path, such as `https://example.de/de/`, is counted below that path,
+  too. The endpoint
   also answers with a trailing slash, the setting may be given without
   leading slash, and an empty `view_tracker.endpoint` falls back to
   `/_b13vt`.

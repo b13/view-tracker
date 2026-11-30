@@ -112,8 +112,8 @@ final class PixelRenderer
     /**
      * Every path the middleware counts on for this site: the endpoint of the
      * site and of each language, and the setting as it is (as pages rendered
-     * before the base path was added request it), each with and without a
-     * trailing slash. The start page of the site or a language on the host
+     * by earlier versions request it, wherever such a request still reaches
+     * the site), each with and without a trailing slash. The start page of the site or a language on the host
      * of the request never is.
      *
      * @return list<string>
@@ -149,7 +149,8 @@ final class PixelRenderer
         $siteBase = $site->getBase();
         if ($language !== null) {
             $languageBase = $language->getBase();
-            if ($languageBase->getHost() !== '' && $languageBase->getHost() !== $siteBase->getHost()) {
+            // A host or port of its own: the site base does not route there.
+            if ($languageBase->getHost() !== '' && ($languageBase->getHost() !== $siteBase->getHost() || $languageBase->getPort() !== $siteBase->getPort())) {
                 return rtrim($languageBase->getPath(), '/');
             }
         }
