@@ -15,6 +15,7 @@ namespace B13\ViewTracker\Tests\Functional\Service;
 use B13\ViewTracker\Service\TopRecordsProvider;
 use B13\ViewTracker\Storage\DatabaseStorage;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -51,6 +52,40 @@ final class TopRecordsProviderTest extends FunctionalTestCase
         );
         self::assertSame('Page', $records[0]['tableLabel']);
         self::assertSame('tx_unknown_record', $records[4]['tableLabel']);
+    }
+
+    #[Test]
+    public function recordsTheEditorMayNotSeeAreNamedByTableAndUid(): void
+    {
+        $this->insertViews(5, 'pages', 20, 4);
+        $this->insertViews(5, 'tt_content', 30, 2);
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->insert('tt_content', ['uid' => 30, 'pid' => 20, 'header' => 'Internal note']);
+        $backendUser = new BackendUserAuthentication();
+        $backendUser->user = ['uid' => 7, 'admin' => 0];
+        // Pages may be listed, but no page is in the web mounts.
+        $backendUser->groupData['tables_select'] = 'pages';
+        $backendUser->groupData['webmounts'] = '';
+        $GLOBALS['BE_USER'] = $backendUser;
+
+        $records = $this->get(TopRecordsProvider::class)->getTopRecords([5]);
+
+        self::assertSame(['pages:20', 'tt_content:30'], array_column($records, 'title'));
+        self::assertSame([false, false], array_column($records, 'deleted'));
+    }
+
+    #[Test]
+    public function recordsOnAccessiblePagesKeepTheirTitles(): void
+    {
+        $this->insertViews(5, 'tt_content', 30, 2);
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['perms_everybody' => 1], ['uid' => 20]);
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->insert('tt_content', ['uid' => 30, 'pid' => 20, 'header' => 'Teaser']);
+        $backendUser = new BackendUserAuthentication();
+        $backendUser->user = ['uid' => 7, 'admin' => 0];
+        $backendUser->groupData['tables_select'] = 'pages,tt_content';
+        $backendUser->groupData['webmounts'] = '20';
+        $GLOBALS['BE_USER'] = $backendUser;
+
+        self::assertSame(['Teaser'], array_column($this->get(TopRecordsProvider::class)->getTopRecords([5]), 'title'));
     }
 
     #[Test]

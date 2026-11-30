@@ -13,7 +13,9 @@ declare(strict_types=1);
 namespace B13\ViewTracker\Service;
 
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 
 /**
  * The records a detail page showed most, with their titles, for the Page
@@ -43,7 +45,9 @@ final class TopRecordsProvider
 
     /**
      * Title and type of a record as editors know them. A record that is gone
-     * is marked as deleted and named by table and uid.
+     * is marked as deleted and named by table and uid, and so is a record
+     * the editor may not see: the table is not allowed for listing, or the
+     * page it is stored on is not accessible.
      *
      * @return array{title: string, tableLabel: string, deleted: bool}
      */
@@ -51,13 +55,26 @@ final class TopRecordsProvider
     {
         $hasTca = is_array($GLOBALS['TCA'][$table]['ctrl'] ?? null);
         $record = $hasTca ? BackendUtility::getRecord($table, $uid) : null;
-        $title = is_array($record) ? trim(BackendUtility::getRecordTitle($table, $record)) : '';
+        $title = is_array($record) && $this->mayRead($table, $record) ? trim(BackendUtility::getRecordTitle($table, $record)) : '';
         return [
             'title' => $title !== '' ? $title : $table . ':' . $uid,
             'tableLabel' => ($hasTca ? $this->translate((string)($GLOBALS['TCA'][$table]['ctrl']['title'] ?? '')) : '') ?: $table,
             // Without TCA, nobody can tell whether the record still exists.
             'deleted' => $hasTca && !is_array($record),
         ];
+    }
+
+    private function mayRead(string $table, array $record): bool
+    {
+        $backendUser = $GLOBALS['BE_USER'] ?? null;
+        if (!$backendUser instanceof BackendUserAuthentication || $backendUser->isAdmin()) {
+            return true;
+        }
+        if (!$backendUser->check('tables_select', $table)) {
+            return false;
+        }
+        $pageId = $table === 'pages' ? (int)($record['uid'] ?? 0) : (int)($record['pid'] ?? 0);
+        return BackendUtility::readPageAccess($pageId, $backendUser->getPagePermsClause(Permission::PAGE_SHOW)) !== false;
     }
 
     private function translate(string $label): string
