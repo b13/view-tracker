@@ -40,10 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still answers with the pixel.
 - **Sites with a path in the base.** On a site such as
   `https://example.com/blog/`, the pixel is requested below that path, so
-  views are counted. If you worked around this by putting the base path into
-  `view_tracker.endpoint` (`/blog/_b13vt`), remove it again (`/_b13vt`) and
-  flush the caches; otherwise the endpoint becomes `/blog/blog/_b13vt`. An
-  empty `view_tracker.endpoint` falls back to `/_b13vt`.
+  views are counted. A setting that already names the base path
+  (`/blog/_b13vt`) keeps working, and the plain path is still counted for
+  pages cached before. An empty `view_tracker.endpoint` falls back to
+  `/_b13vt`.
 - **Failing listeners.** An exception in a listener of
   `EnrichTrackingDataEvent` is logged and the pixel is returned, as for a
   failing storage.
@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   editor has no access to shows as table and uid instead of its title.
 - **Record from a route argument without mapper.** Such an argument now needs
   a valid `cHash`, like a query argument; only arguments resolved by a
-  mapper count without one.
+  mapper, or declared static in the route enhancer, count without one.
 - **EXT:news without the site set.** The default for `view_tracker.records`
   applies on sites that do not import the site set, too, so such a site now
   counts news articles on detail pages. Set `view_tracker.records: []` to

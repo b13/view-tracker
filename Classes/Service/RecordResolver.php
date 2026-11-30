@@ -117,6 +117,7 @@ final class RecordResolver
     private function fromArguments(array $tracked, PageArguments $routing): ?TrackedRecord
     {
         // Only arguments a mapper resolved, such as a PersistedAliasMapper,
+        // or that the enhancer declares static,
         // are part of the route as TYPO3 generated it. A route argument
         // without mapper is dynamic: it counts only with a valid cHash, as
         // a query argument does.

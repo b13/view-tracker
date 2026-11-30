@@ -276,14 +276,37 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
     {
         $site = new Site('blog', 1, ['base' => 'https://example.com/blog/']);
 
+        $this->process($this->pixelRequest('/blog/_b13vt?page=12', $site));
+        // Pages cached before the base path was added request the plain path.
         $this->process($this->pixelRequest('/_b13vt?page=12', $site));
-        self::assertTrue($this->handlerCalled);
-        self::assertSame([], $this->countedViews());
 
-        $this->handlerCalled = false;
+        self::assertFalse($this->handlerCalled);
+        self::assertCount(2, $this->countedViews());
+    }
+
+    #[Test]
+    public function endpointThatAlreadyNamesTheBasePathKeepsWorking(): void
+    {
+        $site = new Site('blog', 1, ['base' => 'https://example.com/blog/', 'settings' => ['view_tracker' => ['endpoint' => '/blog/_b13vt']]]);
+
         $this->process($this->pixelRequest('/blog/_b13vt?page=12', $site));
         self::assertFalse($this->handlerCalled);
         self::assertCount(1, $this->countedViews());
+
+        $this->process($this->pixelRequest('/blog/blog/_b13vt?page=12', $site));
+        self::assertTrue($this->handlerCalled);
+    }
+
+    #[Test]
+    public function endpointNamedLikeTheBasePathDoesNotTakeTheStartPage(): void
+    {
+        $site = new Site('blog', 1, ['base' => 'https://example.com/blog/', 'settings' => ['view_tracker' => ['endpoint' => '/blog']]]);
+
+        $this->process($this->pixelRequest('/blog/?page=12', $site));
+        $this->process($this->pixelRequest('/blog?page=12', $site));
+
+        self::assertTrue($this->handlerCalled);
+        self::assertSame([], $this->countedViews());
     }
 
     #[Test]
