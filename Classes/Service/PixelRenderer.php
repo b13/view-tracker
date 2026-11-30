@@ -90,16 +90,48 @@ final class PixelRenderer
     }
 
     /**
-     * The path the pixel is requested from, and the one the middleware
-     * listens on. A site whose base has a path, such as /blog/, only gets
-     * requests below that path, so the endpoint lives there too.
+     * The path the pixel is requested from. A site whose base has a path,
+     * such as /blog/, only gets requests below that path, so the endpoint
+     * lives there too, unless the setting already names it with that path.
      */
     public static function getEndpointPath(Site $site): string
     {
+        $endpoint = self::getConfiguredEndpoint($site);
+        $base = rtrim($site->getBase()->getPath(), '/');
+        if ($base === '' || ($endpoint !== $base && str_starts_with($endpoint . '/', $base . '/'))) {
+            return $endpoint;
+        }
+        return $base . $endpoint;
+    }
+
+    /**
+     * Every path the middleware counts on for this site: the endpoint, the
+     * setting as it is (as pages rendered before the base path was added
+     * request it), each with and without a trailing slash.
+     *
+     * @return list<string>
+     */
+    public static function getAcceptedEndpointPaths(Site $site): array
+    {
+        // The start page of the site is never the endpoint.
+        $base = rtrim($site->getBase()->getPath(), '/');
+        $startPage = [$base, $base . '/', '/'];
+        $paths = [];
+        foreach ([self::getEndpointPath($site), self::getConfiguredEndpoint($site)] as $path) {
+            foreach ([$path, $path . '/'] as $candidate) {
+                if (!in_array($candidate, $startPage, true)) {
+                    $paths[] = $candidate;
+                }
+            }
+        }
+        return array_values(array_unique($paths));
+    }
+
+    private static function getConfiguredEndpoint(Site $site): string
+    {
         $endpoint = trim((string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT), '/ ');
         // An empty setting would turn the start page into the endpoint.
-        $endpoint = '/' . ($endpoint !== '' ? $endpoint : ltrim(self::DEFAULT_ENDPOINT, '/'));
-        return rtrim($site->getBase()->getPath(), '/') . $endpoint;
+        return '/' . ($endpoint !== '' ? $endpoint : ltrim(self::DEFAULT_ENDPOINT, '/'));
     }
 
     /**
