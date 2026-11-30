@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `view_tracker.records`. The pixel carries the record with a signature and
   never the path of the page. `ResolveTrackedRecordEvent` sets the record
   for other detail views. Requires a database schema update.
+- **Most viewed records in the Page module.** On a detail page, a table
+  below the charts lists the ten records the page showed most, with title,
+  type, and views across all languages of the page. Deleted records keep
+  their views and are marked. A custom storage provides the list through the
+  new `RecordStatisticsInterface`; `StorageInterface` is unchanged.
 - **Pixel without template change.** The site setting `view_tracker.pageTypes`
   adds the pixel to every page of the listed page types, or with `*` to every
   HTML page, so no template needs `<vt:pixel />`. Pages stay cacheable,

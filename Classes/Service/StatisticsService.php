@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace B13\ViewTracker\Service;
 
 use B13\ViewTracker\DTO\TrackingData;
+use B13\ViewTracker\Storage\RecordStatisticsInterface;
 use B13\ViewTracker\Storage\StorageInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -40,6 +41,20 @@ class StatisticsService
     public function getViewsForPage(int $pageId, ?\DateTimeInterface $start = null, ?\DateTimeInterface $end = null, ?int $pageType = null): int
     {
         return $this->storage->getViewsForPage($pageId, $start, $end, $pageType);
+    }
+
+    /**
+     * The records the given pages showed most, empty if the storage cannot tell.
+     *
+     * @param list<int> $pageIds
+     * @return list<array{record_table: string, record_uid: int, hits: int}>
+     */
+    public function getTopRecords(array $pageIds, int $limit = 10, ?\DateTimeInterface $start = null, ?\DateTimeInterface $end = null): array
+    {
+        if (!$this->storage instanceof RecordStatisticsInterface) {
+            return [];
+        }
+        return $this->storage->getTopRecords($pageIds, $limit, $start, $end);
     }
 
     public function getDistinctPageTypes(): array

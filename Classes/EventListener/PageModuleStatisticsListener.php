@@ -19,6 +19,7 @@ use B13\ViewTracker\DTO\LastTwelveMonthsPeriod;
 use B13\ViewTracker\DTO\PeriodInterface;
 use B13\ViewTracker\Security\PageModuleStatisticsVisibility;
 use B13\ViewTracker\Service\StatisticsService;
+use B13\ViewTracker\Service\TopRecordsProvider;
 use Doctrine\DBAL\ParameterType;
 use TYPO3\CMS\Backend\Controller\Event\ModifyPageLayoutContentEvent;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -53,6 +54,7 @@ final class PageModuleStatisticsListener
         private readonly ExtensionConfiguration $extensionConfiguration,
         private readonly Context $context,
         private readonly PageModuleStatisticsVisibility $visibility,
+        private readonly TopRecordsProvider $topRecordsProvider,
     ) {
         $user = $GLOBALS['BE_USER'];
         if ($user->user['lang'] ?? false) {
@@ -118,6 +120,7 @@ final class PageModuleStatisticsListener
             ];
             $view->assignMultiple([
                 'dataSets' => $dataSets,
+                'topRecords' => $this->topRecordsProvider->getTopRecords(array_values(array_column($languages, 'pageId'))),
             ]);
 
             $event->addHeaderContent($view->render('Header'));

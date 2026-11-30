@@ -23,6 +23,26 @@
                 <source>Last 12 months</source>
                 <target>Letzte 12 Monate</target>
             </trans-unit>
+            <trans-unit id="topRecords.header">
+                <source>Top records on this page</source>
+                <target>Meistgesehene Datensätze dieser Seite</target>
+            </trans-unit>
+            <trans-unit id="topRecords.record">
+                <source>Record</source>
+                <target>Datensatz</target>
+            </trans-unit>
+            <trans-unit id="topRecords.type">
+                <source>Type</source>
+                <target>Typ</target>
+            </trans-unit>
+            <trans-unit id="topRecords.views">
+                <source>Views</source>
+                <target>Aufrufe</target>
+            </trans-unit>
+            <trans-unit id="topRecords.deleted">
+                <source>deleted</source>
+                <target>gelöscht</target>
+            </trans-unit>
             <trans-unit id="widget.group.viewtracker">
                 <source>View Tracker</source>
                 <target>View Tracker</target>

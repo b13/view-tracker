@@ -24,6 +24,21 @@
             <trans-unit id="statistics.pageType">
                 <source>Type</source>
             </trans-unit>
+            <trans-unit id="topRecords.header">
+                <source>Top records on this page</source>
+            </trans-unit>
+            <trans-unit id="topRecords.record">
+                <source>Record</source>
+            </trans-unit>
+            <trans-unit id="topRecords.type">
+                <source>Type</source>
+            </trans-unit>
+            <trans-unit id="topRecords.views">
+                <source>Views</source>
+            </trans-unit>
+            <trans-unit id="topRecords.deleted">
+                <source>deleted</source>
+            </trans-unit>
             <trans-unit id="widget.group.viewtracker">
                 <source>View Tracker</source>
             </trans-unit>
