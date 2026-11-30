@@ -56,6 +56,26 @@ final class StatisticsServiceTest extends FunctionalTestCase
         self::assertGreaterThan(0, $storage->calls);
     }
 
+    #[Test]
+    public function pageType0CountsEvenIfTheStorageListsNoPageTypes(): void
+    {
+        // Like a storage whose list of page types reads only raw views, after
+        // all of them were aggregated into tables it counts as well.
+        $storage = new class ($this->get(ConnectionPool::class)) extends DatabaseStorage {
+            public function getViewsForPage(int $pageId, ?\DateTimeInterface $start = null, ?\DateTimeInterface $end = null, ?int $pageType = null): int
+            {
+                return $pageType === 0 ? 42 : 0;
+            }
+
+            public function getDistinctPageTypes(): array
+            {
+                return [];
+            }
+        };
+
+        self::assertSame([5 => [0 => 42]], (new StatisticsService($storage))->getViewsPerPageType([5]));
+    }
+
     private function assertCounts(StatisticsService $subject): void
     {
         self::assertSame([1 => 3, 2 => 1], $subject->getTotalViews([1, 2]));

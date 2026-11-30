@@ -116,7 +116,9 @@ class StatisticsService
         // ascending order. The first ones are asked for, so that the number
         // of queries stays bounded; a storage that implements
         // PageStatisticsInterface counts the page types of the page itself.
-        $pageTypes = array_slice(array_map('intval', $this->storage->getDistinctPageTypes()), 0, self::FALLBACK_PAGE_TYPES);
+        // Page type 0 is always asked for: a storage whose list knows only
+        // recent views would otherwise show nothing for normal pages.
+        $pageTypes = array_slice(array_values(array_unique([0, ...array_map('intval', $this->storage->getDistinctPageTypes())])), 0, self::FALLBACK_PAGE_TYPES);
         $views = [];
         foreach ($pageIds as $pageId) {
             foreach ($pageTypes as $pageType) {
