@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] — 2026-11-30
+
+### Fixed
+
+- **Version number.** `composer.json` and `ext_emconf.php` name the
+  version of the release again; in 1.4.0 they still said 1.3.2.
+
+## [1.4.0] — 2026-11-30
+
 ### Added
 
 - **Views per record on detail pages.** On a detail page, the pixel also
