@@ -42,7 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `https://example.com/blog/`, the pixel is requested below that path, so
   views are counted. A setting that already names the base path
   (`/blog/_b13vt`) keeps working, and the plain path is still counted for
-  pages cached before. An empty `view_tracker.endpoint` falls back to
+  pages cached before. A language on a host of its own with a path, such as
+  `https://example.de/de/`, is counted below that path, too. The endpoint
+  also answers with a trailing slash, the setting may be given without
+  leading slash, and an empty `view_tracker.endpoint` falls back to
   `/_b13vt`.
 - **Failing listeners.** An exception in a listener of
   `EnrichTrackingDataEvent` is logged and the pixel is returned, as for a

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace B13\ViewTracker\Tests\Functional\ViewHelpers;
 
+use B13\ViewTracker\Service\PixelRenderer;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
@@ -71,6 +72,33 @@ final class PixelViewHelperTest extends FunctionalTestCase
         $output = $this->render(['uid' => 12], '0', [], 'https://example.com/blog/');
 
         self::assertStringContainsString('data-src="/blog/_b13vt?page=12"', $output);
+    }
+
+    #[Test]
+    public function languageOnItsOwnHostUsesThePathOfItsBase(): void
+    {
+        $output = $this->renderInLanguage('https://example.de/sub/');
+
+        self::assertStringContainsString('data-src="/sub/_b13vt?page=12"', $output);
+        self::assertStringContainsString('data-src="/_b13vt?page=12"', $this->renderInLanguage('/de/'));
+    }
+
+    private function renderInLanguage(string $languageBase): string
+    {
+        $site = new Site('main', 1, ['base' => 'https://example.com/', 'languages' => [
+            ['languageId' => 0, 'title' => 'English', 'base' => '/', 'locale' => 'en_US.UTF-8'],
+            ['languageId' => 1, 'title' => 'Deutsch', 'base' => $languageBase, 'locale' => 'de_DE.UTF-8'],
+        ]]);
+        $pageInformation = new PageInformation();
+        $pageInformation->setPageRecord(['uid' => 12]);
+        $request = (new ServerRequest('https://example.com/'))
+            ->withAttribute('frontend.page.information', $pageInformation)
+            ->withAttribute('routing', new PageArguments(12, '0', []))
+            ->withAttribute('site', $site)
+            ->withAttribute('language', $site->getLanguageById(1))
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
+        $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
+        return $this->get(PixelRenderer::class)->render($request);
     }
 
     #[Test]

@@ -14,6 +14,7 @@ namespace B13\ViewTracker\Service;
 
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\SystemResource\Publishing\SystemResourcePublisherInterface;
 use TYPO3\CMS\Core\SystemResource\SystemResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -86,18 +87,22 @@ final class PixelRenderer
     public function getEndpoint(ServerRequestInterface $request): string
     {
         $site = $request->getAttribute('site');
-        return $site instanceof Site ? self::getEndpointPath($site) : self::DEFAULT_ENDPOINT;
+        $language = $request->getAttribute('language');
+        return $site instanceof Site
+            ? self::getEndpointPath($site, $language instanceof SiteLanguage ? $language : null)
+            : self::DEFAULT_ENDPOINT;
     }
 
     /**
      * The path the pixel is requested from. A site whose base has a path,
      * such as /blog/, only gets requests below that path, so the endpoint
      * lives there too, unless the setting already names it with that path.
+     * A language on a host of its own takes the path of its own base.
      */
-    public static function getEndpointPath(Site $site): string
+    public static function getEndpointPath(Site $site, ?SiteLanguage $language = null): string
     {
         $endpoint = self::getConfiguredEndpoint($site);
-        $base = rtrim($site->getBase()->getPath(), '/');
+        $base = self::getBasePath($site, $language);
         if ($base === '' || ($endpoint !== $base && str_starts_with($endpoint . '/', $base . '/'))) {
             return $endpoint;
         }
@@ -105,26 +110,46 @@ final class PixelRenderer
     }
 
     /**
-     * Every path the middleware counts on for this site: the endpoint, the
-     * setting as it is (as pages rendered before the base path was added
-     * request it), each with and without a trailing slash.
+     * Every path the middleware counts on for this site: the endpoint of the
+     * site and of each language, and the setting as it is (as pages rendered
+     * before the base path was added request it), each with and without a
+     * trailing slash. The start page of the site or a language never is.
      *
      * @return list<string>
      */
     public static function getAcceptedEndpointPaths(Site $site): array
     {
-        // The start page of the site is never the endpoint.
-        $base = rtrim($site->getBase()->getPath(), '/');
-        $startPage = [$base, $base . '/', '/'];
+        $startPages = ['/'];
+        $candidates = [self::getEndpointPath($site), self::getConfiguredEndpoint($site)];
+        foreach (array_merge([null], $site->getAllLanguages()) as $language) {
+            $base = $language === null ? rtrim($site->getBase()->getPath(), '/') : rtrim($language->getBase()->getPath(), '/');
+            $startPages[] = $base;
+            $startPages[] = $base . '/';
+            if ($language !== null) {
+                $candidates[] = self::getEndpointPath($site, $language);
+            }
+        }
         $paths = [];
-        foreach ([self::getEndpointPath($site), self::getConfiguredEndpoint($site)] as $path) {
+        foreach ($candidates as $path) {
             foreach ([$path, $path . '/'] as $candidate) {
-                if (!in_array($candidate, $startPage, true)) {
+                if (!in_array($candidate, $startPages, true)) {
                     $paths[] = $candidate;
                 }
             }
         }
         return array_values(array_unique($paths));
+    }
+
+    private static function getBasePath(Site $site, ?SiteLanguage $language): string
+    {
+        $siteBase = $site->getBase();
+        if ($language !== null) {
+            $languageBase = $language->getBase();
+            if ($languageBase->getHost() !== '' && $languageBase->getHost() !== $siteBase->getHost()) {
+                return rtrim($languageBase->getPath(), '/');
+            }
+        }
+        return rtrim($siteBase->getPath(), '/');
     }
 
     private static function getConfiguredEndpoint(Site $site): string
