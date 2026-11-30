@@ -16,6 +16,7 @@ use B13\ViewTracker\Service\PixelRenderer;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Frontend\Event\AfterCacheableContentIsGeneratedEvent;
 
 /**
@@ -51,21 +52,51 @@ final readonly class AddPixelToPageListener
             return $content;
         }
         // Only HTML documents get the pixel. JSON, XML, and fragments for
-        // AJAX requests have no closing body tag.
+        // AJAX requests have no closing body tag, or declare another
+        // content type.
         $position = strripos($content, '</body>');
-        if ($position === false) {
+        if ($position === false || !$this->isHtml($request)) {
             return $content;
         }
         // A template that already renders <vt:pixel /> keeps its own pixel,
-        // so a page is never counted twice.
-        if (str_contains($content, $this->pixelRenderer->getEndpoint($request) . '?page=')) {
+        // so a page is never counted twice. Only the pixel of this very page
+        // counts: a link to the endpoint in the content is no pixel.
+        $src = $this->pixelRenderer->getSource($request);
+        if ($src === '' || str_contains($content, 'data-src="' . $src . '"')) {
             return $content;
         }
-        $pixel = $this->pixelRenderer->render($request);
-        if ($pixel === '') {
-            return $content;
+        return substr($content, 0, $position) . $this->pixelRenderer->render($request) . substr($content, $position);
+    }
+
+    /**
+     * The content type is sent with the response, after this event, so it is
+     * read from config.additionalHeaders. Without such a header the page is
+     * delivered as HTML.
+     */
+    private function isHtml(ServerRequestInterface $request): bool
+    {
+        $typoScript = $request->getAttribute('frontend.typoscript');
+        if (!$typoScript instanceof FrontendTypoScript) {
+            return true;
         }
-        return substr($content, 0, $position) . $pixel . substr($content, $position);
+        try {
+            $headers = $typoScript->getConfigArray()['additionalHeaders.'] ?? [];
+        } catch (\RuntimeException) {
+            return true;
+        }
+        if (!is_array($headers)) {
+            return true;
+        }
+        ksort($headers);
+        $contentType = null;
+        foreach ($headers as $options) {
+            $header = is_array($options) ? (string)($options['header'] ?? '') : '';
+            [$name, $value] = array_pad(explode(':', $header, 2), 2, '');
+            if (strcasecmp(trim($name), 'Content-Type') === 0) {
+                $contentType = strtolower(trim(explode(';', $value)[0]));
+            }
+        }
+        return $contentType === null || in_array($contentType, ['text/html', 'application/xhtml+xml'], true);
     }
 
     private function isEnabledFor(ServerRequestInterface $request): bool

@@ -19,3 +19,21 @@ plain = PAGE
 plain.typeNum = 9
 plain.10 = TEXT
 plain.10.value = <p>Plain</p>
+
+jsonWithBody = PAGE
+jsonWithBody.typeNum = 10
+jsonWithBody.config.disableAllHeaderCode = 1
+jsonWithBody.config.additionalHeaders.10.header = Content-Type: application/json; charset=utf-8
+jsonWithBody.10 = TEXT
+jsonWithBody.10.value = {"html":"<html><body><p>Hello</p></body></html>"}
+
+ownDocument = PAGE
+ownDocument.typeNum = 11
+ownDocument.config.disableAllHeaderCode = 1
+ownDocument.10 = TEXT
+ownDocument.10.value = <!DOCTYPE html><html><body><p>Own</p></body></html>
+
+linkToEndpoint = PAGE
+linkToEndpoint.typeNum = 12
+linkToEndpoint.10 = TEXT
+linkToEndpoint.10.value = <p>The pixel is requested from <a href="/_b13vt?page=1">/_b13vt?page=1</a>.</p>
