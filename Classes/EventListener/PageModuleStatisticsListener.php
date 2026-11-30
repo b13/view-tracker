@@ -18,20 +18,18 @@ use B13\ViewTracker\DTO\LastThirtyDaysPeriod;
 use B13\ViewTracker\DTO\LastTwelveMonthsPeriod;
 use B13\ViewTracker\DTO\PeriodInterface;
 use B13\ViewTracker\Security\PageModuleStatisticsVisibility;
+use B13\ViewTracker\Service\PageTranslations;
 use B13\ViewTracker\Service\StatisticsService;
 use B13\ViewTracker\Service\TopRecordsProvider;
-use Doctrine\DBAL\ParameterType;
 use TYPO3\CMS\Backend\Controller\Event\ModifyPageLayoutContentEvent;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
-use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Localization\Locale;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Site\Entity\Site;
-use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
@@ -44,17 +42,19 @@ use TYPO3\CMS\Fluid\View\TemplatePaths;
 )]
 final class PageModuleStatisticsListener
 {
+    private const MAX_PAGE_TYPES = 20;
+
     private readonly Locale $locale;
 
     public function __construct(
         private readonly PageRenderer $pageRenderer,
-        private readonly ConnectionPool $connectionPool,
         private readonly StatisticsService $statisticsService,
         private readonly ViewFactoryInterface $viewFactory,
         private readonly ExtensionConfiguration $extensionConfiguration,
         private readonly Context $context,
         private readonly PageModuleStatisticsVisibility $visibility,
         private readonly TopRecordsProvider $topRecordsProvider,
+        private readonly PageTranslations $pageTranslations,
     ) {
         $user = $GLOBALS['BE_USER'];
         if ($user->user['lang'] ?? false) {
@@ -84,7 +84,7 @@ final class PageModuleStatisticsListener
             // The Page module passes the translated page after a language
             // switch; the statistics always cover the page in all languages.
             $defaultLanguagePageId = (int)($pageRecord['l10n_parent'] ?? 0) ?: $id;
-            $languages = $this->getPageIdsForAllLanguages($defaultLanguagePageId, $site->getLanguages());
+            $languages = $this->pageTranslations->getLivePages($defaultLanguagePageId, $site->getLanguages(), $GLOBALS['BE_USER'] ?? null);
 
             $view = $this->viewFactory->create(new ViewFactoryData());
             if (!$view instanceof FluidViewAdapter) {
@@ -130,41 +130,18 @@ final class PageModuleStatisticsListener
         }
     }
 
-    protected function getPageIdsForAllLanguages(int $pageId, array $languages): array
-    {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
-
-        $pagesByLanguage = $queryBuilder->select('sys_language_uid', 'uid')
-            ->from('pages')
-            ->where(
-                $queryBuilder->expr()->or(
-                    $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($pageId, ParameterType::INTEGER)),
-                    $queryBuilder->expr()->eq('l10n_parent', $queryBuilder->createNamedParameter($pageId, ParameterType::INTEGER)),
-                )
-            )->executeQuery()->fetchAllKeyValue();
-
-        $return = [];
-        /** @var SiteLanguage $language */
-        foreach ($languages as $language) {
-            $pageInLanguage = $pagesByLanguage[$language->getLanguageId()] ?? false;
-            if ($pageInLanguage) {
-                $return[$language->getLanguageId()] = ['title' => $language->getTitle(), 'pageId' => $pageInLanguage];
-            }
-        }
-        return $return;
-    }
-
     protected function getTotalViews(array $languages): array
     {
+        $views = $this->statisticsService->getTotalViews(array_values(array_column($languages, 'pageId')));
         $labels = [];
         $dataset = [
             'name' => 'views',
             'values' => [],
         ];
         foreach ($languages as $language) {
-            $views = $this->statisticsService->getViewsForPage($language['pageId']);
-            $labels[] = $language['title'] . ' (' . $views . ')';
-            $dataset['values'][] = $views;
+            $count = $views[$language['pageId']] ?? 0;
+            $labels[] = $language['title'] . ' (' . $count . ')';
+            $dataset['values'][] = $count;
         }
 
         return [
@@ -175,37 +152,35 @@ final class PageModuleStatisticsListener
 
     protected function getViewsForPeriod(array $languages, PeriodInterface $period): array
     {
-        $dataSets = array_map(
-            fn($language) => [
-                'name' => $language['title'],
-                'chartType' => 'bar',
-                'values' => [],
-            ],
-            $languages
-        );
-
-        $dataSets['total'] = [
-            'name' => 'Total',
-            'chartType' => 'line',
-            'values' => [],
-        ];
-
-        /** @var \DateTimeImmutable $date */
+        // Each bar runs from its date up to the date of the next one.
+        $boundaries = [];
         foreach ($period->getPeriod() as $date) {
-            $total = 0;
-            foreach ($languages as $id => $language) {
-                $views = $this->statisticsService->getViewsForPage($language['pageId'], $date, $date->add($period->getInterval()));
-                $dataSets[$id]['values'][] = $views;
-                $total += $views;
-            }
-            $dataSets['total']['values'][] = $total;
+            $boundaries[] = $date;
         }
+        $bars = count($boundaries);
+        if ($bars > 0) {
+            $boundaries[] = \DateTimeImmutable::createFromInterface($boundaries[$bars - 1])->add($period->getInterval());
+        }
+        $views = $this->statisticsService->getViewsPerPeriod(array_values(array_column($languages, 'pageId')), $boundaries);
 
+        $dataSets = [];
+        $totals = array_fill(0, $bars, 0);
         foreach ($languages as $id => $language) {
-            $sum = array_sum($dataSets[$id]['values']);
-            $dataSets[$id]['name'] = $language['title'] . ' (' . $sum . ')';
+            $values = array_replace(array_fill(0, $bars, 0), $views[$language['pageId']] ?? []);
+            foreach ($values as $i => $value) {
+                $totals[$i] += $value;
+            }
+            $dataSets[$id] = [
+                'name' => $language['title'] . ' (' . array_sum($values) . ')',
+                'chartType' => 'bar',
+                'values' => $values,
+            ];
         }
-        $dataSets['total']['name'] = 'Total (' . array_sum($dataSets['total']['values']) . ')';
+        $dataSets['total'] = [
+            'name' => 'Total (' . array_sum($totals) . ')',
+            'chartType' => 'line',
+            'values' => $totals,
+        ];
 
         return [
             'labels' => $period->getLabels(),
@@ -215,25 +190,30 @@ final class PageModuleStatisticsListener
 
     protected function getViewsByPageType(array $languages): array
     {
-        $pageTypes = $this->statisticsService->getDistinctPageTypes();
-        if (empty($pageTypes)) {
+        $views = $this->statisticsService->getViewsPerPageType(array_values(array_column($languages, 'pageId')));
+        // The page types this page was viewed with, the most viewed first,
+        // capped so that the chart stays readable.
+        $totals = [];
+        foreach ($languages as $language) {
+            foreach ($views[$language['pageId']] ?? [] as $pageType => $count) {
+                $totals[$pageType] = ($totals[$pageType] ?? 0) + $count;
+            }
+        }
+        arsort($totals);
+        $pageTypes = array_slice(array_keys($totals), 0, self::MAX_PAGE_TYPES);
+        sort($pageTypes);
+        if ($pageTypes === []) {
             $pageTypes = [0];
         }
 
-        $labels = array_map(
-            fn(int $type) => LocalizationUtility::translate('LLL:EXT:view_tracker/Resources/Private/Language/locallang_be.xlf:statistics.pageType') . ' ' . $type,
-            $pageTypes
-        );
+        $label = LocalizationUtility::translate('LLL:EXT:view_tracker/Resources/Private/Language/locallang_be.xlf:statistics.pageType');
+        $labels = array_map(static fn(int $type): string => $label . ' ' . $type, $pageTypes);
 
         $dataSets = [];
-        foreach ($languages as $id => $language) {
-            $values = [];
-            foreach ($pageTypes as $pageType) {
-                $values[] = $this->statisticsService->getViewsForPage($language['pageId'], null, null, $pageType);
-            }
-            $sum = array_sum($values);
+        foreach ($languages as $language) {
+            $values = array_map(static fn(int $type): int => $views[$language['pageId']][$type] ?? 0, $pageTypes);
             $dataSets[] = [
-                'name' => $language['title'] . ' (' . $sum . ')',
+                'name' => $language['title'] . ' (' . array_sum($values) . ')',
                 'values' => $values,
             ];
         }

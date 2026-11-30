@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace B13\ViewTracker\Service;
 
 use B13\ViewTracker\DTO\TrackingData;
+use B13\ViewTracker\Storage\PageStatisticsInterface;
 use B13\ViewTracker\Storage\RecordStatisticsInterface;
 use B13\ViewTracker\Storage\StorageInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -23,6 +24,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 class StatisticsService
 {
+    private const FALLBACK_PAGE_TYPES = 50;
+
     public function __construct(
         #[Autowire(service: 'b13viewTracker.storage')]
         protected readonly StorageInterface $storage,
@@ -33,9 +36,9 @@ class StatisticsService
         $this->storage->addView($trackingData);
     }
 
-    public function getMostViewed(int $limit = 10, ?int $pageType = null): array
+    public function getMostViewed(int $limit = 10, ?int $pageType = null, ?\DateTimeInterface $start = null, ?\DateTimeInterface $end = null): array
     {
-        return $this->storage->getMostViewed($limit, $pageType);
+        return $this->storage->getMostViewed($limit, $pageType, $start, $end);
     }
 
     public function getViewsForPage(int $pageId, ?\DateTimeInterface $start = null, ?\DateTimeInterface $end = null, ?int $pageType = null): int
@@ -60,5 +63,83 @@ class StatisticsService
     public function getDistinctPageTypes(): array
     {
         return $this->storage->getDistinctPageTypes();
+    }
+
+    /**
+     * @param list<int> $pageIds
+     * @return array<int, int> views per page since tracking began
+     */
+    public function getTotalViews(array $pageIds): array
+    {
+        if ($this->canCountPages('getTotalViews')) {
+            return $this->storage->getTotalViews($pageIds);
+        }
+        $views = [];
+        foreach ($pageIds as $pageId) {
+            $views[$pageId] = $this->storage->getViewsForPage($pageId);
+        }
+        return $views;
+    }
+
+    /**
+     * @param list<int> $pageIds
+     * @param list<\DateTimeInterface> $boundaries ascending, n + 1 boundaries for n periods
+     * @return array<int, list<int>> per page, the views of each period, each from one boundary up to the next
+     */
+    public function getViewsPerPeriod(array $pageIds, array $boundaries): array
+    {
+        if ($this->canCountPages('getViewsPerPeriod')) {
+            return $this->storage->getViewsPerPeriod($pageIds, $boundaries);
+        }
+        $boundaries = array_values($boundaries);
+        $views = [];
+        foreach ($pageIds as $pageId) {
+            for ($i = 0; $i < count($boundaries) - 1; $i++) {
+                // getViewsForPage() includes its end, the next period starts there.
+                $end = \DateTimeImmutable::createFromInterface($boundaries[$i + 1])->modify('-1 second');
+                $views[$pageId][$i] = $this->storage->getViewsForPage($pageId, $boundaries[$i], $end);
+            }
+        }
+        return $views;
+    }
+
+    /**
+     * @param list<int> $pageIds
+     * @return array<int, array<int, int>> per page, the views per page type
+     */
+    public function getViewsPerPageType(array $pageIds): array
+    {
+        if ($this->canCountPages('getViewsPerPageType')) {
+            return $this->storage->getViewsPerPageType($pageIds);
+        }
+        // The page types of all pages; the most frequent ones are kept by
+        // the caller, so this list is capped as well.
+        $pageTypes = array_slice(array_map('intval', $this->storage->getDistinctPageTypes()), 0, self::FALLBACK_PAGE_TYPES);
+        $views = [];
+        foreach ($pageIds as $pageId) {
+            foreach ($pageTypes as $pageType) {
+                $count = $this->storage->getViewsForPage($pageId, null, null, $pageType);
+                if ($count > 0) {
+                    $views[$pageId][$pageType] = $count;
+                }
+            }
+        }
+        return $views;
+    }
+
+    /**
+     * Whether the storage counts several pages in one go, from the same
+     * data as getViewsForPage(). A storage that extends DatabaseStorage and
+     * overrides getViewsForPage() inherits grouped methods that read only
+     * the table of raw views; they are used once it overrides them, too.
+     */
+    private function canCountPages(string $method): bool
+    {
+        if (!$this->storage instanceof PageStatisticsInterface) {
+            return false;
+        }
+        $counting = (new \ReflectionMethod($this->storage, 'getViewsForPage'))->getDeclaringClass();
+        $grouped = (new \ReflectionMethod($this->storage, $method))->getDeclaringClass();
+        return $grouped->getName() === $counting->getName() || $grouped->isSubclassOf($counting->getName());
     }
 }
