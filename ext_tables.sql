@@ -1,7 +1,7 @@
 CREATE TABLE tx_view_tracker_count (
-	page int(11),
-	pagetype int(11) DEFAULT 0,
-	timestamp int(11),
+	page int(11) DEFAULT 0 NOT NULL,
+	pagetype int(11) DEFAULT 0 NOT NULL,
+	timestamp int(11) DEFAULT 0 NOT NULL,
 	language varchar(10) DEFAULT '' NOT NULL,
 	browser varchar(50) DEFAULT '' NOT NULL,
 	os varchar(50) DEFAULT '' NOT NULL,
