@@ -263,6 +263,21 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function endpointLivesBelowThePathOfTheSiteBase(): void
+    {
+        $site = new Site('blog', 1, ['base' => 'https://example.com/blog/']);
+
+        $this->process($this->pixelRequest('/_b13vt?page=12', $site));
+        self::assertTrue($this->handlerCalled);
+        self::assertSame([], $this->countedViews());
+
+        $this->handlerCalled = false;
+        $this->process($this->pixelRequest('/blog/_b13vt?page=12', $site));
+        self::assertFalse($this->handlerCalled);
+        self::assertCount(1, $this->countedViews());
+    }
+
+    #[Test]
     public function listenersCanAddData(): void
     {
         $this->listeners[] = static function (EnrichTrackingDataEvent $event): void {

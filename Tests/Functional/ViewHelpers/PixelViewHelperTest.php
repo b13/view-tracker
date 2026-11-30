@@ -66,19 +66,27 @@ final class PixelViewHelperTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function endpointLivesBelowThePathOfTheSiteBase(): void
+    {
+        $output = $this->render(['uid' => 12], '0', [], 'https://example.com/blog/');
+
+        self::assertStringContainsString('data-src="/blog/_b13vt?page=12"', $output);
+    }
+
+    #[Test]
     public function nothingIsRenderedWithoutPage(): void
     {
         self::assertSame('', $this->render(['uid' => 0], '0'));
     }
 
-    private function render(array $pageRecord, string $pageType, array $settings = []): string
+    private function render(array $pageRecord, string $pageType, array $settings = [], string $base = 'https://example.com/'): string
     {
         $pageInformation = new PageInformation();
         $pageInformation->setPageRecord($pageRecord);
         $request = (new ServerRequest('https://example.com/'))
             ->withAttribute('frontend.page.information', $pageInformation)
             ->withAttribute('routing', new PageArguments((int)$pageRecord['uid'], $pageType, []))
-            ->withAttribute('site', new Site('main', 1, ['base' => 'https://example.com/', 'settings' => $settings]))
+            ->withAttribute('site', new Site('main', 1, ['base' => $base, 'settings' => $settings]))
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
         $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
 

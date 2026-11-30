@@ -91,11 +91,13 @@ final class PixelRenderer
 
     /**
      * The path the pixel is requested from, and the one the middleware
-     * listens on.
+     * listens on. A site whose base has a path, such as /blog/, only gets
+     * requests below that path, so the endpoint lives there too.
      */
     public static function getEndpointPath(Site $site): string
     {
-        return (string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT);
+        $endpoint = '/' . ltrim((string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT), '/');
+        return rtrim($site->getBase()->getPath(), '/') . $endpoint;
     }
 
     /**

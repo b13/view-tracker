@@ -64,19 +64,33 @@ final class MiddlewareOrderTest extends FunctionalTestCase
         self::assertSame(1, $this->countViews());
     }
 
+    #[Test]
+    public function pixelIsCountedOnASiteWhoseBaseHasAPath(): void
+    {
+        $this->writeSiteConfiguration('/', '/de/', 'https://example.com/blog/');
+
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest('https://example.com/blog/_b13vt?page=1'))->withHeader('User-Agent', self::BROWSER)
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('image/png', $response->getHeaderLine('Content-Type'));
+        self::assertSame(1, $this->countViews());
+    }
+
     private function countViews(): int
     {
         return (int)$this->getConnectionPool()->getConnectionForTable('tx_view_tracker_count')
             ->count('*', 'tx_view_tracker_count', []);
     }
 
-    private function writeSiteConfiguration(string $defaultBase, string $germanBase): void
+    private function writeSiteConfiguration(string $defaultBase, string $germanBase, string $siteBase = 'https://example.com/'): void
     {
         $path = Environment::getConfigPath() . '/sites/main';
         GeneralUtility::mkdir_deep($path);
         file_put_contents($path . '/config.yaml', implode("\n", [
             'rootPageId: 1',
-            "base: 'https://example.com/'",
+            "base: '" . $siteBase . "'",
             'languages:',
             '  - { title: English, enabled: true, languageId: 0, base: ' . $defaultBase . ', locale: en_US.UTF-8, flag: us }',
             '  - { title: Deutsch, enabled: true, languageId: 1, base: ' . $germanBase . ', locale: de_DE.UTF-8, flag: de }',
