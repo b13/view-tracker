@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Grouped counts for the Page module.** The new optional
   `PageStatisticsInterface` counts the views of several pages in one query
   each for the totals, the bars of a period, and the page types. The charts
-  of the Page module use it instead of one query per page and bar.
+  of the Page module use it instead of one query per page and bar. Without
+  it, the page type chart asks for the first 50 page types of the
+  installation only.
   `DatabaseStorage` implements it. A storage that extends `DatabaseStorage`
   and overrides `getViewsForPage()` keeps the previous way until it
   implements the new methods, too.
@@ -38,7 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still answers with the pixel.
 - **Sites with a path in the base.** On a site such as
   `https://example.com/blog/`, the pixel is requested below that path, so
-  views are counted.
+  views are counted. If you worked around this by putting the base path into
+  `view_tracker.endpoint` (`/blog/_b13vt`), remove it again (`/_b13vt`) and
+  flush the caches; otherwise the endpoint becomes `/blog/blog/_b13vt`. An
+  empty `view_tracker.endpoint` falls back to `/_b13vt`.
+- **Failing listeners.** An exception in a listener of
+  `EnrichTrackingDataEvent` is logged and the pixel is returned, as for a
+  failing storage.
 - **Hidden translations and workspaces in the Page module.** Hidden and
   scheduled translations keep their statistics, and a workspace version no
   longer takes the place of the live page. Only languages the editor may see
@@ -51,7 +59,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a valid `cHash`, like a query argument; only arguments resolved by a
   mapper count without one.
 - **EXT:news without the site set.** The default for `view_tracker.records`
-  applies on sites that do not import the site set, too.
+  applies on sites that do not import the site set, too, so such a site now
+  counts news articles on detail pages. Set `view_tracker.records: []` to
+  switch it off.
 - **Backend cookie name.** Editors are not counted with a custom
   `$GLOBALS['TYPO3_CONF_VARS']['BE']['cookieName']` either.
 - **More bots.** Headless browsers, `curl`, `wget`, and common HTTP

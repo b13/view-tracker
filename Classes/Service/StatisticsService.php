@@ -112,8 +112,10 @@ class StatisticsService
         if ($this->canCountPages('getViewsPerPageType')) {
             return $this->storage->getViewsPerPageType($pageIds);
         }
-        // The page types of all pages; the most frequent ones are kept by
-        // the caller, so this list is capped as well.
+        // StorageInterface knows the page types of all pages only, in
+        // ascending order. The first ones are asked for, so that the number
+        // of queries stays bounded; a storage that implements
+        // PageStatisticsInterface counts the page types of the page itself.
         $pageTypes = array_slice(array_map('intval', $this->storage->getDistinctPageTypes()), 0, self::FALLBACK_PAGE_TYPES);
         $views = [];
         foreach ($pageIds as $pageId) {

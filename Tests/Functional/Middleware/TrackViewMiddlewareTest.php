@@ -15,6 +15,8 @@ namespace B13\ViewTracker\Tests\Functional\Middleware;
 use B13\ViewTracker\Event\EnrichTrackingDataEvent;
 use B13\ViewTracker\Middleware\TrackViewMiddleware;
 use B13\ViewTracker\DTO\TrackedRecord;
+use B13\ViewTracker\DTO\TrackingData;
+use B13\ViewTracker\Storage\DatabaseStorage;
 use B13\ViewTracker\Service\RecordResolver;
 use B13\ViewTracker\Service\StatisticsService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -41,6 +43,8 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
     private array $listeners = [];
 
     private bool $handlerCalled = false;
+
+    private ?StatisticsService $statisticsService = null;
 
     #[Test]
     public function viewIsCountedAndPixelIsReturned(): void
@@ -166,8 +170,13 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
     #[Test]
     public function failingStorageStillReturnsThePixel(): void
     {
-        // As before the schema update: the table is missing.
-        $this->getConnectionPool()->getConnectionForTable('tx_view_tracker_count')->executeStatement('DROP TABLE tx_view_tracker_count');
+        // As before the schema update: the storage cannot write.
+        $this->statisticsService = new StatisticsService(new class ($this->getConnectionPool()) extends DatabaseStorage {
+            public function addView(TrackingData $trackingData): void
+            {
+                throw new \RuntimeException('Table tx_view_tracker_count does not exist', 1764500001);
+            }
+        });
 
         $response = $this->process($this->pixelRequest('/_b13vt?page=12'));
 
@@ -278,6 +287,34 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function emptyEndpointSettingKeepsTheDefault(): void
+    {
+        $site = $this->site(['view_tracker' => ['endpoint' => '']]);
+
+        $this->process($this->pixelRequest('/?page=12', $site));
+        self::assertTrue($this->handlerCalled, 'the start page is not the endpoint');
+
+        $this->handlerCalled = false;
+        $this->process($this->pixelRequest('/_b13vt?page=12', $site));
+        self::assertFalse($this->handlerCalled);
+        self::assertCount(1, $this->countedViews());
+    }
+
+    #[Test]
+    public function failingListenerStillReturnsThePixel(): void
+    {
+        $this->listeners[] = static function (): void {
+            throw new \RuntimeException('odd input', 1764500000);
+        };
+
+        $response = $this->process($this->pixelRequest('/_b13vt?page=12'));
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('image/png', $response->getHeaderLine('Content-Type'));
+        self::assertSame([], $this->countedViews());
+    }
+
+    #[Test]
     public function listenersCanAddData(): void
     {
         $this->listeners[] = static function (EnrichTrackingDataEvent $event): void {
@@ -358,7 +395,7 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
             }
         };
         $subject = new TrackViewMiddleware(
-            $this->get(StatisticsService::class),
+            $this->statisticsService ?? $this->get(StatisticsService::class),
             new NullLogger(),
             new StreamFactory(),
             new ResponseFactory(),
