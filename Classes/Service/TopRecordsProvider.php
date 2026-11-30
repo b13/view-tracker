@@ -35,22 +35,29 @@ final class TopRecordsProvider
     {
         $records = [];
         foreach ($this->statisticsService->getTopRecords($pageIds, $limit) as $row) {
-            $table = $row['record_table'];
-            $uid = $row['record_uid'];
-            $hasTca = is_array($GLOBALS['TCA'][$table]['ctrl'] ?? null);
-            $record = $hasTca ? BackendUtility::getRecord($table, $uid) : null;
-            $title = is_array($record) ? trim(BackendUtility::getRecordTitle($table, $record)) : '';
-            $records[] = [
-                'table' => $table,
-                'uid' => $uid,
-                'hits' => $row['hits'],
-                'title' => $title !== '' ? $title : $table . ':' . $uid,
-                'tableLabel' => ($hasTca ? $this->translate((string)($GLOBALS['TCA'][$table]['ctrl']['title'] ?? '')) : '') ?: $table,
-                // Without TCA, nobody can tell whether the record still exists.
-                'deleted' => $hasTca && !is_array($record),
-            ];
+            $records[] = ['table' => $row['record_table'], 'uid' => $row['record_uid'], 'hits' => $row['hits']]
+                + $this->describe($row['record_table'], $row['record_uid']);
         }
         return $records;
+    }
+
+    /**
+     * Title and type of a record as editors know them. A record that is gone
+     * is marked as deleted and named by table and uid.
+     *
+     * @return array{title: string, tableLabel: string, deleted: bool}
+     */
+    public function describe(string $table, int $uid): array
+    {
+        $hasTca = is_array($GLOBALS['TCA'][$table]['ctrl'] ?? null);
+        $record = $hasTca ? BackendUtility::getRecord($table, $uid) : null;
+        $title = is_array($record) ? trim(BackendUtility::getRecordTitle($table, $record)) : '';
+        return [
+            'title' => $title !== '' ? $title : $table . ':' . $uid,
+            'tableLabel' => ($hasTca ? $this->translate((string)($GLOBALS['TCA'][$table]['ctrl']['title'] ?? '')) : '') ?: $table,
+            // Without TCA, nobody can tell whether the record still exists.
+            'deleted' => $hasTca && !is_array($record),
+        ];
     }
 
     private function translate(string $label): string
