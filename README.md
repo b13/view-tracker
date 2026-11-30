@@ -195,6 +195,14 @@ right site.
 
 After changing the value, flush TYPO3 caches so the ViewHelper re-renders.
 
+### Content Security Policy
+
+The pixel is a small script from `EXT:view_tracker/Resources/Public/` without
+a nonce, as it is part of the cached page. A policy that allows scripts from
+the own origin (`script-src 'self'`), as the default frontend policy of TYPO3
+does, lets it run. A policy that allows only scripts with a nonce or hash
+blocks it, and no view is counted; allow `'self'` for scripts in that case.
+
 ### Records on Detail Pages
 
 A detail page that shows many records, such as news articles, events or

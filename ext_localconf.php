@@ -8,8 +8,8 @@ defined('TYPO3') or die();
 
 // Define which page doktypes should be excluded from showing view statistics.
 // These doktypes typically don't have trackable content (folders, shortcuts, etc.).
-// Integrators can add custom doktypes in their ext_localconf.php:
-//   $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['view_tracker']['excludedDoktypes'][] = 116;
+// A configured list replaces this one, so integrators set the whole list,
+// see the README; appending to it would drop these defaults.
 $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['view_tracker']['excludedDoktypes'] ??= [
     PageRepository::DOKTYPE_LINK, // 3 - External URL
     PageRepository::DOKTYPE_SHORTCUT, // 4 - Shortcut
