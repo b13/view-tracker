@@ -24,8 +24,8 @@
                 <target>Letzte 12 Monate</target>
             </trans-unit>
             <trans-unit id="topRecords.header">
-                <source>Top records on this page</source>
-                <target>Meistgesehene Datensätze dieser Seite</target>
+                <source>Top records on this page, all time</source>
+                <target>Meistgesehene Datensätze dieser Seite, gesamter Zeitraum</target>
             </trans-unit>
             <trans-unit id="topRecords.record">
                 <source>Record</source>

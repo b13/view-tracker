@@ -21,5 +21,5 @@ CREATE TABLE tx_view_tracker_count (
 	KEY browser (browser),
 	KEY os (os),
 	KEY device_type (device_type),
-	KEY record (record_table,record_uid,timestamp)
+	KEY page_time_record (page,timestamp,record_table,record_uid)
 );

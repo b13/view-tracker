@@ -21,6 +21,9 @@ use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Utility\HttpUtility;
+use TYPO3\CMS\Frontend\Page\CacheHashCalculator;
+use TYPO3\CMS\Frontend\Page\CacheHashConfiguration;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class RecordResolverTest extends UnitTestCase
@@ -46,6 +49,12 @@ final class RecordResolverTest extends UnitTestCase
     {
         parent::setUp();
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = str_repeat('0123456789abcdef', 6);
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']);
+        parent::tearDown();
     }
 
     #[Test]
@@ -76,11 +85,87 @@ final class RecordResolverTest extends UnitTestCase
     }
 
     #[Test]
-    public function newsWithoutEnhancerIsSetUpByDefault(): void
+    public function newsWithoutEnhancerCountsWithAValidCacheHash(): void
     {
-        $routing = new PageArguments(5, '0', [], [], ['tx_news_pi1' => ['news' => '9', 'controller' => 'News']]);
+        $site = $this->site([], ['records' => ['tx_news_domain_model_news:tx_news_pi1/news']]);
+        $query = ['tx_news_pi1' => ['news' => '9', 'controller' => 'News']];
 
-        self::assertEquals(new TrackedRecord('tx_news_domain_model_news', 9), $this->resolveWith($this->site([], ['records' => ['tx_news_domain_model_news:tx_news_pi1/news']]), $routing));
+        self::assertEquals(new TrackedRecord('tx_news_domain_model_news', 9), $this->resolveWith($site, $this->queryRouting($query, true)));
+    }
+
+    #[Test]
+    public function queryArgumentWithoutValidCacheHashIsNoRecord(): void
+    {
+        $site = $this->site([], ['records' => ['tx_news_domain_model_news:tx_news_pi1/news']]);
+        $query = ['tx_news_pi1' => ['news' => '9']];
+
+        self::assertNull($this->resolveWith($site, $this->queryRouting($query, false)), 'no cHash');
+        self::assertNull($this->resolveWith($site, $this->queryRouting($query + ['cHash' => str_repeat('0', 32)], false)), 'wrong cHash');
+
+        // An argument the cHash leaves out is not covered by it.
+        $GLOBALS['TYPO3_CONF_VARS']['FE']['cacheHash']['excludedParameters'] = ['tx_news_pi1[news]'];
+        self::assertNull($this->resolveWith($site, $this->queryRouting($query + ['other' => '1'], true)), 'excluded parameter');
+    }
+
+    #[Test]
+    public function routeWithCategoryAndArticleCountsTheArticle(): void
+    {
+        $enhancer = [
+            'type' => 'Extbase',
+            'extension' => 'News',
+            'plugin' => 'Pi1',
+            'routes' => [
+                ['routePath' => '/{category-name}/{news-title}', '_controller' => 'News::detail', '_arguments' => ['category-name' => 'overwriteDemand/categories', 'news-title' => 'news']],
+                ['routePath' => '/{category-name}', '_controller' => 'News::list', '_arguments' => ['category-name' => 'overwriteDemand/categories']],
+            ],
+            'aspects' => [
+                'category-name' => ['type' => 'PersistedAliasMapper', 'tableName' => 'sys_category', 'routeFieldName' => 'slug'],
+                'news-title' => ['type' => 'PersistedAliasMapper', 'tableName' => 'tx_news_domain_model_news', 'routeFieldName' => 'path_segment'],
+            ],
+        ];
+        $configuration = ['routeEnhancers' => ['News' => $enhancer]];
+
+        self::assertEquals(
+            new TrackedRecord('tx_news_domain_model_news', 42),
+            $this->resolve($configuration, [], ['tx_news_pi1' => ['overwriteDemand' => ['categories' => '3'], 'news' => '42']])
+        );
+        self::assertEquals(
+            new TrackedRecord('sys_category', 3),
+            $this->resolve($configuration, [], ['tx_news_pi1' => ['overwriteDemand' => ['categories' => '3']]])
+        );
+    }
+
+    #[Test]
+    public function simpleEnhancerCountsTheLastArgumentOfItsPath(): void
+    {
+        $enhancer = [
+            'type' => 'Simple',
+            'routePath' => '/blog/{author}/{article}',
+            'aspects' => [
+                'author' => ['type' => 'PersistedAliasMapper', 'tableName' => 'tx_blog_author', 'routeFieldName' => 'slug'],
+                'article' => ['type' => 'PersistedAliasMapper', 'tableName' => 'tx_blog_article', 'routeFieldName' => 'slug'],
+            ],
+        ];
+
+        self::assertEquals(new TrackedRecord('tx_blog_article', 8), $this->resolve(['routeEnhancers' => ['Blog' => $enhancer]], [], ['author' => '2', 'article' => '8']));
+    }
+
+    #[Test]
+    public function configuredArgumentWinsOverDetection(): void
+    {
+        $enhancer = [
+            'type' => 'Simple',
+            'routePath' => '/shop/{product}/{variant}',
+            'aspects' => [
+                'product' => ['type' => 'PersistedAliasMapper', 'tableName' => 'tx_shop_product', 'routeFieldName' => 'slug'],
+                'variant' => ['type' => 'PersistedAliasMapper', 'tableName' => 'tx_shop_variant', 'routeFieldName' => 'slug'],
+            ],
+        ];
+
+        self::assertEquals(
+            new TrackedRecord('tx_shop_product', 4),
+            $this->resolve(['routeEnhancers' => ['Shop' => $enhancer]], ['records' => ['tx_shop_product:product']], ['product' => '4', 'variant' => '17'])
+        );
     }
 
     #[Test]
@@ -88,9 +173,9 @@ final class RecordResolverTest extends UnitTestCase
     {
         $site = $this->site([], ['records' => ['tx_news_domain_model_news:tx_news_pi1/news', 'not a table:x']]);
 
-        self::assertNull($this->resolveWith($site, new PageArguments(5, '0', [], [], ['tx_news_pi1' => ['news' => '0']])));
-        self::assertNull($this->resolveWith($site, new PageArguments(5, '0', [], [], ['tx_news_pi1' => ['news' => '12abc']])));
-        self::assertNull($this->resolveWith($site, new PageArguments(5, '0', [], [], ['x' => '3', 'page' => '2'])));
+        self::assertNull($this->resolveWith($site, $this->queryRouting(['tx_news_pi1' => ['news' => '0']], true)));
+        self::assertNull($this->resolveWith($site, $this->queryRouting(['tx_news_pi1' => ['news' => '12abc']], true)));
+        self::assertNull($this->resolveWith($site, $this->queryRouting(['x' => '3', 'page' => '2'], true)));
     }
 
     #[Test]
@@ -146,7 +231,25 @@ final class RecordResolverTest extends UnitTestCase
                 return $event;
             }
         };
-        return new RecordResolver($dispatcher, new HashService());
+        return new RecordResolver($dispatcher, new HashService(), $this->cacheHashCalculator());
+    }
+
+    private function cacheHashCalculator(): CacheHashCalculator
+    {
+        return new CacheHashCalculator(new CacheHashConfiguration(), new HashService());
+    }
+
+    /**
+     * A request for page 5 without route enhancer: the arguments come from
+     * the query string, optionally with the cHash TYPO3 would generate.
+     */
+    private function queryRouting(array $query, bool $withCacheHash): PageArguments
+    {
+        if ($withCacheHash) {
+            $calculator = $this->cacheHashCalculator();
+            $query['cHash'] = $calculator->generateForParameters(HttpUtility::buildQueryString(['id' => 5] + $query));
+        }
+        return new PageArguments(5, '0', [], [], $query);
     }
 
     private function site(array $configuration, array $settings): Site

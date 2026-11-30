@@ -81,7 +81,10 @@ final class PageModuleStatisticsListener
             $this->pageRenderer->loadJavaScriptModule('@b13/view-tracker/main.js');
             /** @var Site $site */
             $site = $event->getRequest()->getAttribute('site');
-            $languages = $this->getPageIdsForAllLanguages($id, $site->getLanguages());
+            // The Page module passes the translated page after a language
+            // switch; the statistics always cover the page in all languages.
+            $defaultLanguagePageId = (int)($pageRecord['l10n_parent'] ?? 0) ?: $id;
+            $languages = $this->getPageIdsForAllLanguages($defaultLanguagePageId, $site->getLanguages());
 
             $view = $this->viewFactory->create(new ViewFactoryData());
             if (!$view instanceof FluidViewAdapter) {

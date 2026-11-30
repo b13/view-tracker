@@ -25,7 +25,7 @@
                 <source>Type</source>
             </trans-unit>
             <trans-unit id="topRecords.header">
-                <source>Top records on this page</source>
+                <source>Top records on this page, all time</source>
             </trans-unit>
             <trans-unit id="topRecords.record">
                 <source>Record</source>
