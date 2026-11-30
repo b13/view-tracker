@@ -20,6 +20,35 @@
 	</f:for>
 
 	<div id='bJS_txViewTrackerChart'></div>
+
+	<f:if condition="{topRecords}">
+		<div class="table-fit" data-view-tracker="top-records">
+			<table class="table table-striped table-hover">
+				<caption><f:translate key="LLL:EXT:view_tracker/Resources/Private/Language/locallang_be.xlf:topRecords.header" /></caption>
+				<thead>
+					<tr>
+						<th scope="col"><f:translate key="LLL:EXT:view_tracker/Resources/Private/Language/locallang_be.xlf:topRecords.record" /></th>
+						<th scope="col"><f:translate key="LLL:EXT:view_tracker/Resources/Private/Language/locallang_be.xlf:topRecords.type" /></th>
+						<th scope="col" class="text-end"><f:translate key="LLL:EXT:view_tracker/Resources/Private/Language/locallang_be.xlf:topRecords.views" /></th>
+					</tr>
+				</thead>
+				<tbody>
+					<f:for each="{topRecords}" as="record">
+						<tr>
+							<td>
+								<f:if condition="{record.deleted}">
+									<f:then><span class="text-body-secondary">[<f:translate key="LLL:EXT:view_tracker/Resources/Private/Language/locallang_be.xlf:topRecords.deleted" />] {record.table}:{record.uid}</span></f:then>
+									<f:else>{record.title}</f:else>
+								</f:if>
+							</td>
+							<td>{record.tableLabel}</td>
+							<td class="text-end">{record.hits}</td>
+						</tr>
+					</f:for>
+				</tbody>
+			</table>
+		</div>
+	</f:if>
 </div>
 
 </html>

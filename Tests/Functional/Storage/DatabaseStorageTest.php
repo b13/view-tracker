@@ -105,7 +105,34 @@ final class DatabaseStorageTest extends FunctionalTestCase
         self::assertSame([0, 7], array_map('intval', $this->subject->getDistinctPageTypes()));
     }
 
-    private function insertViews(int $page, int $pageType, int $timestamp, int $count): void
+    #[Test]
+    public function topRecordsCountTheGivenPagesOnly(): void
+    {
+        $now = time();
+        $this->insertViews(10, 0, $now - 60, 3, 'tx_news_domain_model_news', 1);
+        $this->insertViews(11, 0, $now - 60, 2, 'tx_news_domain_model_news', 1);
+        $this->insertViews(10, 0, $now - 60, 4, 'tx_news_domain_model_news', 2);
+        $this->insertViews(10, 0, $now - 60, 1, 'tx_shop_product', 1);
+        $this->insertViews(10, 0, $now - 60, 9);
+        $this->insertViews(12, 0, $now - 60, 8, 'tx_news_domain_model_news', 3);
+        $this->insertViews(10, 0, $now - 40 * 86400, 6, 'tx_shop_product', 7);
+
+        // The page without a record (9 views) and other pages stay out.
+        self::assertSame([
+            ['record_table' => 'tx_shop_product', 'record_uid' => 7, 'hits' => 6],
+            ['record_table' => 'tx_news_domain_model_news', 'record_uid' => 1, 'hits' => 5],
+            ['record_table' => 'tx_news_domain_model_news', 'record_uid' => 2, 'hits' => 4],
+            ['record_table' => 'tx_shop_product', 'record_uid' => 1, 'hits' => 1],
+        ], $this->subject->getTopRecords([10, 11]));
+        self::assertSame(
+            [['record_table' => 'tx_news_domain_model_news', 'record_uid' => 2, 'hits' => 4]],
+            $this->subject->getTopRecords([10], 1, new \DateTimeImmutable('-30 days'))
+        );
+        self::assertSame([], $this->subject->getTopRecords([]));
+        self::assertSame([], $this->subject->getTopRecords([99]));
+    }
+
+    private function insertViews(int $page, int $pageType, int $timestamp, int $count, string $recordTable = '', int $recordUid = 0): void
     {
         $connection = $this->getConnectionPool()->getConnectionForTable(DatabaseStorage::TABLE_NAME);
         for ($i = 0; $i < $count; $i++) {
@@ -113,6 +140,8 @@ final class DatabaseStorageTest extends FunctionalTestCase
                 'page' => $page,
                 'pagetype' => $pageType,
                 'timestamp' => $timestamp,
+                'record_table' => $recordTable,
+                'record_uid' => $recordUid,
             ]);
         }
     }

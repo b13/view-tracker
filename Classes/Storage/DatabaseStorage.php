@@ -13,11 +13,12 @@ declare(strict_types=1);
 namespace B13\ViewTracker\Storage;
 
 use B13\ViewTracker\DTO\TrackingData;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 
-class DatabaseStorage implements StorageInterface
+class DatabaseStorage implements StorageInterface, RecordStatisticsInterface
 {
     public const TABLE_NAME = 'tx_view_tracker_count';
 
@@ -103,6 +104,38 @@ class DatabaseStorage implements StorageInterface
         }
 
         return (int)$connection->executeQuery($sql, $params)->fetchOne();
+    }
+
+    public function getTopRecords(array $pageIds, int $limit = 10, ?\DateTimeInterface $start = null, ?\DateTimeInterface $end = null): array
+    {
+        $pageIds = array_values(array_filter(array_map('intval', $pageIds), static fn(int $id): bool => $id > 0));
+        if ($pageIds === [] || $limit <= 0) {
+            return [];
+        }
+        $queryBuilder = $this->getQueryBuilder();
+        $rows = $queryBuilder
+            ->select('record_table', 'record_uid')
+            ->addSelectLiteral('COUNT(*) AS hits')
+            ->from(self::TABLE_NAME)
+            ->where(
+                $queryBuilder->expr()->in('page', $queryBuilder->createNamedParameter($pageIds, ArrayParameterType::INTEGER)),
+                $queryBuilder->expr()->neq('record_table', $queryBuilder->createNamedParameter('')),
+                $queryBuilder->expr()->gt('record_uid', $queryBuilder->createNamedParameter(0, ParameterType::INTEGER)),
+                $queryBuilder->expr()->gte('timestamp', $queryBuilder->createNamedParameter($start?->getTimestamp() ?? 0, ParameterType::INTEGER)),
+                $queryBuilder->expr()->lte('timestamp', $queryBuilder->createNamedParameter($end?->getTimestamp() ?? time(), ParameterType::INTEGER)),
+            )
+            ->groupBy('record_table', 'record_uid')
+            ->orderBy('hits', 'DESC')
+            ->addOrderBy('record_table', 'ASC')
+            ->addOrderBy('record_uid', 'ASC')
+            ->setMaxResults($limit)
+            ->executeQuery()
+            ->fetchAllAssociative();
+        return array_map(static fn(array $row): array => [
+            'record_table' => (string)$row['record_table'],
+            'record_uid' => (int)$row['record_uid'],
+            'hits' => (int)$row['hits'],
+        ], $rows);
     }
 
     public function getDistinctPageTypes(): array

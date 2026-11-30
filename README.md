@@ -87,6 +87,12 @@ View statistics are shown automatically in the header area of each page in
 the TYPO3 backend. Charts include total views, last 7 / 30 days, last 12
 months, and views by page type.
 
+On a detail page, a table below the charts lists the ten records the page
+showed most, such as news articles, with their title, type, and views across
+all languages of the page. A record deleted since then keeps its views and is
+marked as deleted. Pages without records show no table. See
+[Records on Detail Pages](#records-on-detail-pages).
+
 ## Configuration
 
 ### Excluded Page Doktypes
@@ -148,6 +154,9 @@ Behaviour matrix (non-admin users):
 Views are written to the `tx_view_tracker_count` database table. To store them
 elsewhere, implement `B13\ViewTracker\Storage\StorageInterface` and point the
 service `b13viewTracker.storage` to your class in your own `Services.yaml`.
+For the list of records in the Page module, the storage also implements
+`B13\ViewTracker\Storage\RecordStatisticsInterface`. Without it, the list
+does not show.
 
 ### Tracking Endpoint
 
@@ -226,6 +235,9 @@ final class TrackProduct
 
 Use the uid of the record in the default language. Rows counted before this
 version have no record.
+
+The Page module of the detail page lists the records it showed most, see
+[Page Module Statistics](#page-module-statistics).
 
 ## Upgrading from 1.0
 
