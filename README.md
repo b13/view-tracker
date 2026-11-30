@@ -30,8 +30,9 @@ language versions separately.
 ```
 
 On a site whose base has a path, such as `https://example.com/blog/`, put the
-path in front: `/blog/_b13vt`. The ViewHelper and option 3 do that by
-themselves.
+path in front: `/blog/_b13vt`; the same goes for a language on a host of its
+own with a path, such as `https://example.de/de/`: `/de/_b13vt`. The
+ViewHelper and option 3 do that by themselves.
 
 ### Option 2: ViewHelper (recommended)
 
@@ -195,8 +196,10 @@ view_tracker:
 
 On a site whose base has a path, such as `https://example.com/blog/`, the
 endpoint lives below that path (`/blog/_b13vt`), so the request reaches the
-right site. A setting that already starts with the base path is used as it
-is.
+right site; a language on a host of its own with a path, such as
+`https://example.de/de/`, uses that path (`/de/_b13vt`). A setting that
+already starts with the base path is used as it is. The endpoint must not be
+the start page of a language: such a value is not counted.
 
 After changing the value, flush TYPO3 caches so the ViewHelper re-renders.
 

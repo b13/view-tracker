@@ -113,18 +113,22 @@ final class PixelRenderer
      * Every path the middleware counts on for this site: the endpoint of the
      * site and of each language, and the setting as it is (as pages rendered
      * before the base path was added request it), each with and without a
-     * trailing slash. The start page of the site or a language never is.
+     * trailing slash. The start page of the site or a language on the host
+     * of the request never is.
      *
      * @return list<string>
      */
-    public static function getAcceptedEndpointPaths(Site $site): array
+    public static function getAcceptedEndpointPaths(Site $site, string $host = ''): array
     {
         $startPages = ['/'];
         $candidates = [self::getEndpointPath($site), self::getConfiguredEndpoint($site)];
         foreach (array_merge([null], $site->getAllLanguages()) as $language) {
-            $base = $language === null ? rtrim($site->getBase()->getPath(), '/') : rtrim($language->getBase()->getPath(), '/');
-            $startPages[] = $base;
-            $startPages[] = $base . '/';
+            $base = $language === null ? $site->getBase() : $language->getBase();
+            // Only start pages on the host of the request, or without host.
+            if ($host === '' || $base->getHost() === '' || strcasecmp($base->getHost(), $host) === 0) {
+                $startPages[] = rtrim($base->getPath(), '/');
+                $startPages[] = rtrim($base->getPath(), '/') . '/';
+            }
             if ($language !== null) {
                 $candidates[] = self::getEndpointPath($site, $language);
             }
