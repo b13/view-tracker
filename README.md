@@ -179,6 +179,10 @@ view_tracker:
   endpoint: '/_yourpath'
 ```
 
+On a site whose base has a path, such as `https://example.com/blog/`, the
+endpoint lives below that path (`/blog/_b13vt`), so the request reaches the
+right site.
+
 After changing the value, flush TYPO3 caches so the ViewHelper re-renders.
 
 ### Records on Detail Pages
