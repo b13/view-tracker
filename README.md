@@ -221,7 +221,7 @@ rendered:
 - **Configured** through the site setting `view_tracker.records`, as
   `table:argument/path`. A configured argument wins over the automatic
   detection. EXT:news is set up by default, also on a site that does not
-  import the site set:
+  import the site set; `records: []` switches it off:
 
 ```yaml
 view_tracker:

@@ -180,27 +180,27 @@ class DatabaseStorage implements StorageInterface, RecordStatisticsInterface, Pa
         if ($periods > 1) {
             $period = 'CASE';
             for ($i = 1; $i < $periods; $i++) {
-                $period .= ' WHEN timestamp < ' . $queryBuilder->createNamedParameter($boundaries[$i], ParameterType::INTEGER) . ' THEN ' . ($i - 1);
+                $period .= ' WHEN ' . $queryBuilder->quoteIdentifier('timestamp') . ' < ' . $queryBuilder->createNamedParameter($boundaries[$i], ParameterType::INTEGER) . ' THEN ' . ($i - 1);
             }
             $period .= ' ELSE ' . ($periods - 1) . ' END';
         }
         $rows = $queryBuilder
             ->select('page')
-            ->addSelectLiteral($period . ' AS period', 'COUNT(*) AS hits')
+            ->addSelectLiteral($period . ' AS bucket', 'COUNT(*) AS hits')
             ->from(self::TABLE_NAME)
             ->where(
                 $queryBuilder->expr()->in('page', $queryBuilder->createNamedParameter($pageIds, ArrayParameterType::INTEGER)),
                 $queryBuilder->expr()->gte('timestamp', $queryBuilder->createNamedParameter($boundaries[0], ParameterType::INTEGER)),
                 $queryBuilder->expr()->lt('timestamp', $queryBuilder->createNamedParameter($boundaries[$periods], ParameterType::INTEGER)),
             )
-            ->groupBy('page', 'period')
+            ->groupBy('page', 'bucket')
             ->executeQuery()
             ->fetchAllAssociative();
         $views = [];
         foreach ($rows as $row) {
             $page = (int)$row['page'];
             $views[$page] ??= array_fill(0, $periods, 0);
-            $views[$page][(int)$row['period']] += (int)$row['hits'];
+            $views[$page][(int)$row['bucket']] += (int)$row['hits'];
         }
         return $views;
     }

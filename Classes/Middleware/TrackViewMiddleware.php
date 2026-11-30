@@ -84,17 +84,16 @@ final readonly class TrackViewMiddleware implements MiddlewareInterface
             return $this->pixelResponse();
         }
 
-        $this->eventDispatcher->dispatch(new EnrichTrackingDataEvent($trackingData, $request));
-
-        if ($trackingData->skipTracking) {
-            return $this->pixelResponse();
-        }
-
         try {
+            $this->eventDispatcher->dispatch(new EnrichTrackingDataEvent($trackingData, $request));
+            if ($trackingData->skipTracking) {
+                return $this->pixelResponse();
+            }
             $this->statisticsService->addView($trackingData);
         } catch (\Throwable $e) {
-            // A storage that fails, such as a table missing before the
-            // schema update, must not turn every pixel into an error page.
+            // A listener or a storage that fails, such as a table missing
+            // before the schema update, must not turn every pixel into an
+            // error page.
             $this->logger->warning('Page view could not be stored: {message}', ['message' => $e->getMessage()]);
             return $this->pixelResponse();
         }

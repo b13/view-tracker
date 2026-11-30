@@ -96,7 +96,9 @@ final class PixelRenderer
      */
     public static function getEndpointPath(Site $site): string
     {
-        $endpoint = '/' . ltrim((string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT), '/');
+        $endpoint = trim((string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT), '/ ');
+        // An empty setting would turn the start page into the endpoint.
+        $endpoint = '/' . ($endpoint !== '' ? $endpoint : ltrim(self::DEFAULT_ENDPOINT, '/'));
         return rtrim($site->getBase()->getPath(), '/') . $endpoint;
     }
 

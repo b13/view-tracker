@@ -85,6 +85,11 @@ final class PageModuleStatisticsListener
             // switch; the statistics always cover the page in all languages.
             $defaultLanguagePageId = (int)($pageRecord['l10n_parent'] ?? 0) ?: $id;
             $languages = $this->pageTranslations->getLivePages($defaultLanguagePageId, $site->getLanguages(), $GLOBALS['BE_USER'] ?? null);
+            // A page that exists only in a workspace, or only in languages
+            // the editor may not see, has no statistics to show.
+            if ($languages === []) {
+                return;
+            }
 
             $view = $this->viewFactory->create(new ViewFactoryData());
             if (!$view instanceof FluidViewAdapter) {
