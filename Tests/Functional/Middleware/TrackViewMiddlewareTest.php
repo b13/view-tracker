@@ -277,7 +277,8 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
         $site = new Site('blog', 1, ['base' => 'https://example.com/blog/']);
 
         $this->process($this->pixelRequest('/blog/_b13vt?page=12', $site));
-        // Pages cached before the base path was added request the plain path.
+        // The plain path, for pages rendered before, where a route of the
+        // site still leads there (the site attribute is set here by hand).
         $this->process($this->pixelRequest('/_b13vt?page=12', $site));
 
         self::assertFalse($this->handlerCalled);
