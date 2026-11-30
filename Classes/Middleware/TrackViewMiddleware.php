@@ -54,7 +54,7 @@ final readonly class TrackViewMiddleware implements MiddlewareInterface
         }
         $query = $request->getQueryParams();
         // Also the paths pages cached by earlier versions request.
-        if (!in_array($request->getUri()->getPath(), PixelRenderer::getAcceptedEndpointPaths($site), true) || !($query['page'] ?? false)) {
+        if (!in_array($request->getUri()->getPath(), PixelRenderer::getAcceptedEndpointPaths($site, $request->getUri()->getHost()), true) || !($query['page'] ?? false)) {
             return $handler->handle($request);
         }
         if (isset($request->getCookieParams()[$this->getBackendCookieName()])) {

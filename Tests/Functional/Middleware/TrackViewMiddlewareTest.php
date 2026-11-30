@@ -320,6 +320,20 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function startPageOfALanguageOnAnotherHostDoesNotBlockTheEndpoint(): void
+    {
+        $site = new Site('main', 1, ['base' => 'https://example.com/', 'languages' => [
+            ['languageId' => 0, 'title' => 'English', 'base' => '/', 'locale' => 'en_US.UTF-8'],
+            ['languageId' => 1, 'title' => 'Other', 'base' => 'https://example.org/_b13vt/', 'locale' => 'de_DE.UTF-8'],
+        ]]);
+
+        $this->process($this->pixelRequest('/_b13vt?page=12', $site));
+
+        self::assertFalse($this->handlerCalled);
+        self::assertCount(1, $this->countedViews());
+    }
+
+    #[Test]
     public function endpointNamedLikeTheBasePathDoesNotTakeTheStartPage(): void
     {
         $site = new Site('blog', 1, ['base' => 'https://example.com/blog/', 'settings' => ['view_tracker' => ['endpoint' => '/blog']]]);

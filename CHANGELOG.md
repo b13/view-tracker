@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the Page module use it instead of one query per page and bar. Without
   it, the page type chart asks for the first 50 page types of the
   installation only.
-  `DatabaseStorage` implements it. A storage that extends `DatabaseStorage`
+  `DatabaseStorage` implements it. `StatisticsService::getMostViewed()`
+  passes a period on to the storage. A storage that extends `DatabaseStorage`
   and overrides `getViewsForPage()` keeps the previous way until it
   implements the new methods, too.
 
@@ -67,8 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   switch it off.
 - **Backend cookie name.** Editors are not counted with a custom
   `$GLOBALS['TYPO3_CONF_VARS']['BE']['cookieName']` either.
-- **More bots.** Headless browsers, `curl`, `wget`, and common HTTP
-  libraries are not counted.
+- **More bots.** Headless browsers, `curl`, `wget`, common HTTP libraries
+  such as `okhttp`, and link previews (any User-Agent with `preview`) are
+  not counted.
 - **ViewHelper without request.** `<vt:pixel />` renders nothing instead of
   failing in a template rendered without request, such as a mail.
 
