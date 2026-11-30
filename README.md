@@ -74,7 +74,8 @@ view_tracker:
 The pixel becomes part of the cached page, so pages stay cacheable and a page
 served from the cache is counted, too. Translated pages are counted with their
 own ID. Responses without a closing `</body>` tag, such as JSON, XML, or
-fragments for AJAX requests, are left alone. A page whose template already
+fragments for AJAX requests, are left alone, and so are page types that set a
+content type other than HTML in `config.additionalHeaders`. A page whose template already
 renders `<vt:pixel />` keeps that pixel and is not counted twice, unless the
 ViewHelper sits in an uncached part of the page (`USER_INT`, `COA_INT`); then
 use either the ViewHelper or the setting, not both. Flush TYPO3 caches after

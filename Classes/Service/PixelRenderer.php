@@ -32,6 +32,23 @@ final class PixelRenderer
 
     public function render(ServerRequestInterface $request): string
     {
+        $src = $this->getSource($request);
+        if ($src === '') {
+            return '';
+        }
+        $img = '<img src="' . $src . '" style="position: fixed; z-index: -1000;" alt="" role="presentation" width="1" height="1" loading="eager">';
+        // The script adds the referring host name, which only the browser
+        // knows. Without JavaScript the plain pixel is requested instead.
+        return '<script src="' . htmlspecialchars($this->getScriptUri($request)) . '" data-src="' . $src . '" async></script>'
+            . '<noscript>' . $img . '</noscript>';
+    }
+
+    /**
+     * The pixel URL for the current page, HTML-encoded as it appears in the
+     * markup. Empty if there is no page to count.
+     */
+    public function getSource(ServerRequestInterface $request): string
+    {
         $pageInformation = $request->getAttribute('frontend.page.information');
         if (!$pageInformation instanceof PageInformation) {
             return '';
@@ -46,11 +63,7 @@ final class PixelRenderer
         if ($type) {
             $src .= '&amp;type=' . (int)$type;
         }
-        $img = '<img src="' . $src . '" style="position: fixed; z-index: -1000;" alt="" role="presentation" width="1" height="1" loading="eager">';
-        // The script adds the referring host name, which only the browser
-        // knows. Without JavaScript the plain pixel is requested instead.
-        return '<script src="' . htmlspecialchars($this->getScriptUri($request)) . '" data-src="' . $src . '" async></script>'
-            . '<noscript>' . $img . '</noscript>';
+        return $src;
     }
 
     public function getEndpoint(ServerRequestInterface $request): string

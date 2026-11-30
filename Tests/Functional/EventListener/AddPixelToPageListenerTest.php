@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace B13\ViewTracker\Tests\Functional\EventListener;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
@@ -25,6 +26,24 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 final class AddPixelToPageListenerTest extends FunctionalTestCase
 {
     protected array $testExtensionsToLoad = ['b13/view-tracker'];
+
+    /**
+     * The testing framework puts the page cache on the NullBackend. A real
+     * backend is needed to see what the page cache stores.
+     */
+    protected array $configurationToUseInTestInstance = [
+        'SYS' => [
+            'caching' => [
+                'cacheConfigurations' => [
+                    'pages' => [
+                        'backend' => Typo3DatabaseBackend::class,
+                        // Uncompressed, so the test can read the entry.
+                        'options' => ['compression' => false],
+                    ],
+                ],
+            ],
+        ],
+    ];
 
     protected function setUp(): void
     {
@@ -65,9 +84,12 @@ final class AddPixelToPageListenerTest extends FunctionalTestCase
         $this->writeSiteConfiguration('0');
 
         $this->fetch('https://example.com/');
-        $cached = $this->fetch('https://example.com/');
 
-        self::assertSame(1, $this->countPixels($cached));
+        $entries = $this->getConnectionPool()->getConnectionForTable('cache_pages')
+            ->select(['content'], 'cache_pages')->fetchFirstColumn();
+        self::assertCount(1, $entries);
+        self::assertSame(1, $this->countPixels((string)$entries[0]));
+        self::assertSame(1, $this->countPixels($this->fetch('https://example.com/')));
     }
 
     #[Test]
@@ -83,8 +105,7 @@ final class AddPixelToPageListenerTest extends FunctionalTestCase
     {
         $this->writeSiteConfiguration('0');
 
-        self::assertSame(0, $this->countPixels($this->fetch('https://example.com/?type=8')));
-        self::assertSame(1, $this->countPixels($this->fetch('https://example.com/?type=7')));
+        self::assertSame(0, $this->countPixels($this->fetch('https://example.com/?type=9')));
     }
 
     #[Test]
@@ -112,6 +133,33 @@ final class AddPixelToPageListenerTest extends FunctionalTestCase
         self::assertSame(0, $this->countPixels($this->fetch('https://example.com/')));
         // Type 8 is listed, but it is no HTML document.
         self::assertSame('{"hello":"world"}', $this->fetch('https://example.com/?type=8'));
+    }
+
+    #[Test]
+    public function documentWithAnotherContentTypeGetsNothing(): void
+    {
+        $this->writeSiteConfiguration('*');
+
+        self::assertSame(
+            '{"html":"<html><body><p>Hello</p></body></html>"}',
+            $this->fetch('https://example.com/?type=10')
+        );
+    }
+
+    #[Test]
+    public function documentRenderedWithoutHeaderCodeGetsThePixel(): void
+    {
+        $this->writeSiteConfiguration('*');
+
+        self::assertSame(1, $this->countPixels($this->fetch('https://example.com/?type=11')));
+    }
+
+    #[Test]
+    public function linkToTheEndpointDoesNotSuppressThePixel(): void
+    {
+        $this->writeSiteConfiguration('*');
+
+        self::assertSame(1, $this->countPixels($this->fetch('https://example.com/?type=12')));
     }
 
     private function fetch(string $uri): string
