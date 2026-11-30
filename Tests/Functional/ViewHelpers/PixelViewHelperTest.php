@@ -53,8 +53,8 @@ final class PixelViewHelperTest extends FunctionalTestCase
     {
         $output = $this->render(['uid' => 12, '_LOCALIZED_UID' => 34], '7');
 
-        self::assertStringContainsString('data-src="/_b13vt?page=34&amp;type=7"', $output);
-        self::assertStringContainsString('<img src="/_b13vt?page=34&amp;type=7"', $output);
+        self::assertStringContainsString('data-src="/_b13vt?page=34&amp;type=7&amp;ts=', $output);
+        self::assertStringContainsString('<img src="/_b13vt?page=34&amp;type=7&amp;ts=', $output);
     }
 
     #[Test]

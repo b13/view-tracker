@@ -45,7 +45,8 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
     #[Test]
     public function viewIsCountedAndPixelIsReturned(): void
     {
-        $response = $this->process($this->pixelRequest('/_b13vt?page=12&type=7')
+        $signature = $this->get(RecordResolver::class)->signPageType(12, 7);
+        $response = $this->process($this->pixelRequest('/_b13vt?page=12&type=7&ts=' . $signature)
             ->withHeader('Accept-Language', 'de-DE,de;q=0.9,en;q=0.8'));
 
         self::assertFalse($this->handlerCalled);
@@ -100,6 +101,80 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
         self::assertSame(0, (int)$rows[0]['record_uid']);
     }
 
+    public static function unsignedPageTypeProvider(): \Generator
+    {
+        yield 'no signature' => ['&type=7'];
+        yield 'wrong signature' => ['&type=7&ts=0123456789abcdef'];
+        yield 'signature of another type' => ['&type=8&ts=SIGN'];
+        yield 'type out of range' => ['&type=99999999999&ts=SIGN'];
+        yield 'type as array' => ['&type[]=7&ts=SIGN'];
+    }
+
+    #[Test]
+    #[DataProvider('unsignedPageTypeProvider')]
+    public function pageTypeWithoutValidSignatureCountsAsType0(string $query): void
+    {
+        $query = str_replace('SIGN', $this->get(RecordResolver::class)->signPageType(12, 7), $query);
+
+        $this->process($this->pixelRequest('/_b13vt?page=12' . $query));
+
+        $rows = $this->countedViews();
+        self::assertCount(1, $rows);
+        self::assertSame(0, (int)$rows[0]['pagetype']);
+    }
+
+    public static function invalidPageProvider(): \Generator
+    {
+        yield 'larger than the column' => ['/_b13vt?page=99999999999'];
+        yield 'largest int plus one' => ['/_b13vt?page=2147483648'];
+        yield 'negative' => ['/_b13vt?page=-5'];
+        yield 'not a number' => ['/_b13vt?page=abc'];
+        yield 'leading zero' => ['/_b13vt?page=012'];
+        yield 'array' => ['/_b13vt?page[]=12'];
+    }
+
+    #[Test]
+    #[DataProvider('invalidPageProvider')]
+    public function invalidPageGetsThePixelButIsNotCounted(string $uri): void
+    {
+        $response = $this->process($this->pixelRequest($uri));
+
+        self::assertFalse($this->handlerCalled);
+        self::assertSame('image/png', $response->getHeaderLine('Content-Type'));
+        self::assertSame([], $this->countedViews());
+    }
+
+    #[Test]
+    public function largestPageIdIsCounted(): void
+    {
+        $this->process($this->pixelRequest('/_b13vt?page=2147483647'));
+
+        self::assertSame(2147483647, (int)$this->countedViews()[0]['page']);
+    }
+
+    #[Test]
+    public function recordParametersAsArraysCountThePageOnly(): void
+    {
+        $response = $this->process($this->pixelRequest('/_b13vt?page=12&rt[]=a&ru[]=1&rs[]=b'));
+
+        self::assertSame('image/png', $response->getHeaderLine('Content-Type'));
+        $rows = $this->countedViews();
+        self::assertCount(1, $rows);
+        self::assertSame('', $rows[0]['record_table']);
+    }
+
+    #[Test]
+    public function failingStorageStillReturnsThePixel(): void
+    {
+        // As before the schema update: the table is missing.
+        $this->getConnectionPool()->getConnectionForTable('tx_view_tracker_count')->executeStatement('DROP TABLE tx_view_tracker_count');
+
+        $response = $this->process($this->pixelRequest('/_b13vt?page=12'));
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('image/png', $response->getHeaderLine('Content-Type'));
+    }
+
     public static function botUserAgentProvider(): \Generator
     {
         yield 'empty user agent' => [''];
@@ -111,6 +186,9 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
         yield 'AdSense' => ['Mediapartners-Google'];
         yield 'feed fetcher' => ['FeedFetcher-Google; (+http://www.google.com/feedfetcher.html)'];
         yield 'Lighthouse' => ['Mozilla/5.0 (Linux; Android 11) Chrome-Lighthouse'];
+        yield 'headless Chrome' => ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36'];
+        yield 'curl' => ['curl/8.7.1'];
+        yield 'Python requests' => ['python-requests/2.32.3'];
     }
 
     #[Test]
@@ -129,6 +207,16 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
         $response = $this->process($this->pixelRequest('/_b13vt?page=12')->withCookieParams(['be_typo_user' => 'abc']));
 
         self::assertSame('image/png', $response->getHeaderLine('Content-Type'));
+        self::assertSame([], $this->countedViews());
+    }
+
+    #[Test]
+    public function viewsOfEditorsWithAnotherCookieNameAreNotCounted(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['BE']['cookieName'] = 'editor_session';
+
+        $this->process($this->pixelRequest('/_b13vt?page=12')->withCookieParams(['editor_session' => 'abc']));
+
         self::assertSame([], $this->countedViews());
     }
 

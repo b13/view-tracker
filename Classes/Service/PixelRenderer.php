@@ -74,7 +74,7 @@ final class PixelRenderer
         $src = $this->getEndpoint($request) . '?page=' . $pageId;
         $type = $request->getAttribute('routing')?->getPageType();
         if ($type) {
-            $src .= '&amp;type=' . (int)$type;
+            $src .= '&amp;type=' . (int)$type . '&amp;ts=' . $this->recordResolver->signPageType($pageId, (int)$type);
         }
         $record = $this->recordResolver->resolve($request, $pageId);
         if ($record !== null) {
@@ -86,9 +86,16 @@ final class PixelRenderer
     public function getEndpoint(ServerRequestInterface $request): string
     {
         $site = $request->getAttribute('site');
-        return $site instanceof Site
-            ? (string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT)
-            : self::DEFAULT_ENDPOINT;
+        return $site instanceof Site ? self::getEndpointPath($site) : self::DEFAULT_ENDPOINT;
+    }
+
+    /**
+     * The path the pixel is requested from, and the one the middleware
+     * listens on.
+     */
+    public static function getEndpointPath(Site $site): string
+    {
+        return (string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT);
     }
 
     /**
