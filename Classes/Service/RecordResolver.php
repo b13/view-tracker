@@ -46,6 +46,9 @@ final class RecordResolver
 
     private const UID_PATTERN = '/^[1-9][0-9]{0,9}$/';
 
+    /** The default of the setting view_tracker.records in the site set. */
+    private const DEFAULT_RECORDS = ['tx_news_domain_model_news:tx_news_pi1/news'];
+
     /**
      * Per site: the configured arguments, and per route the detected
      * arguments in the order of the route path.
@@ -113,7 +116,11 @@ final class RecordResolver
      */
     private function fromArguments(array $tracked, PageArguments $routing): ?TrackedRecord
     {
-        $routeArguments = $routing->getRouteArguments();
+        // Only arguments a mapper resolved, such as a PersistedAliasMapper,
+        // are part of the route as TYPO3 generated it. A route argument
+        // without mapper is dynamic: it counts only with a valid cHash, as
+        // a query argument does.
+        $routeArguments = $routing->getStaticArguments();
         // A configured argument is the record the site owner named.
         foreach ($tracked['configured'] as $path => $table) {
             $uid = $this->getUid($routeArguments, $path);
@@ -142,7 +149,8 @@ final class RecordResolver
         if ($record !== null) {
             return $record;
         }
-        // Without an enhancer, a configured argument is part of the query.
+        // Without a mapper, a configured argument is part of the query or a
+        // dynamic route argument.
         foreach ($tracked['configured'] as $path => $table) {
             $uid = $this->getUid($routing->getDynamicArguments(), $path);
             if ($uid !== null && $this->isCoveredByCacheHash($routing, $path, $uid)) {
@@ -204,8 +212,10 @@ final class RecordResolver
             : [];
         $configured = [];
         // Read from the settings tree: a list without set definition is
-        // flattened into one key per entry otherwise.
-        $records = $settings->getAll()['view_tracker']['records'] ?? [];
+        // flattened into one key per entry otherwise. A site without the
+        // site set gets the default of the set, like every other setting.
+        $tree = $settings->getAll()['view_tracker'] ?? [];
+        $records = is_array($tree) && array_key_exists('records', $tree) ? $tree['records'] : self::DEFAULT_RECORDS;
         foreach (is_array($records) ? $records : [] as $entry) {
             // "table:argument/path", for example "tx_news_domain_model_news:tx_news_pi1/news"
             [$table, $path] = array_map('trim', explode(':', (string)$entry, 2)) + [1 => ''];
