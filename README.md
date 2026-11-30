@@ -85,7 +85,10 @@ changing the value.
 
 View statistics are shown automatically in the header area of each page in
 the TYPO3 backend. Charts include total views, last 7 / 30 days, last 12
-months, and views by page type.
+months, and views by page type (the 20 most viewed page types of the page).
+They cover the live page in every language of the site that the editor may
+see, including hidden translations; workspace versions have no views of
+their own.
 
 On a detail page, a table below the charts lists the ten records the page
 showed most since tracking began, such as news articles, with their title,
@@ -156,7 +159,12 @@ elsewhere, implement `B13\ViewTracker\Storage\StorageInterface` and point the
 service `b13viewTracker.storage` to your class in your own `Services.yaml`.
 For the list of records in the Page module, the storage also implements
 `B13\ViewTracker\Storage\RecordStatisticsInterface`. Without it, the list
-does not show.
+does not show. With `B13\ViewTracker\Storage\PageStatisticsInterface`, the
+charts of the Page module come from a few grouped queries; without it, they
+are built from `getViewsForPage()`, one query per page and bar. A storage
+that extends `DatabaseStorage` and overrides `getViewsForPage()` overrides
+the methods of `PageStatisticsInterface` too, otherwise the charts use
+`getViewsForPage()`.
 
 ### Tracking Endpoint
 

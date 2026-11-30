@@ -132,6 +132,48 @@ final class DatabaseStorageTest extends FunctionalTestCase
         self::assertSame([], $this->subject->getTopRecords([99]));
     }
 
+    #[Test]
+    public function totalViewsAreCountedPerPage(): void
+    {
+        $this->insertViews(1, 0, 1000, 3);
+        $this->insertViews(1, 7, 2000, 2);
+        $this->insertViews(2, 0, 1000, 4);
+        $this->insertViews(3, 0, 1000, 9);
+
+        self::assertSame([1 => 5, 2 => 4], $this->subject->getTotalViews([1, 2, 0, -1]));
+        self::assertSame([], $this->subject->getTotalViews([]));
+    }
+
+    #[Test]
+    public function viewsPerPeriodEndBeforeTheNextBoundary(): void
+    {
+        // A view exactly on a boundary belongs to the period that starts there.
+        $this->insertViews(1, 0, 999, 1);
+        $this->insertViews(1, 0, 1000, 2);
+        $this->insertViews(1, 0, 1999, 3);
+        $this->insertViews(1, 0, 2000, 4);
+        $this->insertViews(1, 0, 2999, 5);
+        $this->insertViews(1, 0, 3000, 6);
+        $this->insertViews(2, 0, 2500, 7);
+        $this->insertViews(3, 0, 2500, 8);
+        $boundaries = [new \DateTimeImmutable('@1000'), new \DateTimeImmutable('@2000'), new \DateTimeImmutable('@3000')];
+
+        self::assertSame([1 => [5, 9], 2 => [0, 7]], $this->subject->getViewsPerPeriod([1, 2], $boundaries));
+        self::assertSame([1 => [5]], $this->subject->getViewsPerPeriod([1], array_slice($boundaries, 0, 2)));
+        self::assertSame([], $this->subject->getViewsPerPeriod([1], [$boundaries[0]]));
+    }
+
+    #[Test]
+    public function viewsPerPageTypeAreCountedPerPage(): void
+    {
+        $this->insertViews(1, 0, 1000, 3);
+        $this->insertViews(1, 7, 1000, 2);
+        $this->insertViews(2, 9, 1000, 4);
+        $this->insertViews(3, 5, 1000, 1);
+
+        self::assertSame([1 => [0 => 3, 7 => 2], 2 => [9 => 4]], $this->subject->getViewsPerPageType([1, 2]));
+    }
+
     private function insertViews(int $page, int $pageType, int $timestamp, int $count, string $recordTable = '', int $recordUid = 0): void
     {
         $connection = $this->getConnectionPool()->getConnectionForTable(DatabaseStorage::TABLE_NAME);
