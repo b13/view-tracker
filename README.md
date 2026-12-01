@@ -3,7 +3,7 @@
 Track page views reliably using a 1x1 pixel that bypasses caching.
 
 For dashboard widgets, analytics, and data aggregation, see
-[View Tracker Pro](https://b13.com/extensions?utm_source=view_tracker&utm_medium=readme).
+[View Tracker Pro](https://b13.com/products/view-tracker-pro-for-typo3?utm_source=view_tracker&utm_medium=readme).
 
 ## Compatibility
 
@@ -329,7 +329,7 @@ GPL-2.0-or-later — see the [LICENSE](LICENSE) file for details.
 
 ## Related Extensions
 
-- **[View Tracker Pro](https://b13.com/extensions?utm_source=view_tracker&utm_medium=readme)**—dashboard widgets, data aggregation, and server-side analytics (browser, operating system, device type, and origin of the visit)
+- **[View Tracker Pro](https://b13.com/products/view-tracker-pro-for-typo3?utm_source=view_tracker&utm_medium=readme)**—dashboard widgets, data aggregation, and server-side analytics (browser, operating system, device type, and origin of the visit)
 - **[View Tracker CDN Country](https://github.com/b13/view-tracker-cdn-country)**—country detection via CDN headers (Cloudflare, Fastly, CloudFront)
 - **[View Tracker GeoIP](https://github.com/b13/view-tracker-geoip)**—country detection via a local MaxMind GeoIP database
 
