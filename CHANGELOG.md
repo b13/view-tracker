@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The icons no longer change the colours of other backend icons.** The
+  icons carried their colours in `<style>` blocks with generic class names.
+  The backend renders icons inline in several places, such as the module
+  menu, so these rules applied to other inlined icons as well. The colours
+  are now presentation attributes, and the icons look the same as before.
+
 ## [1.4.1] — 2026-11-30
 
 ### Fixed
