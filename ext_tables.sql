@@ -13,7 +13,6 @@ CREATE TABLE tx_view_tracker_count (
 	utm_campaign varchar(100) DEFAULT '' NOT NULL,
 	record_table varchar(64) DEFAULT '' NOT NULL,
 	record_uid int(11) unsigned DEFAULT 0 NOT NULL,
-	KEY page (page),
 	KEY page_time (page,timestamp),
 	KEY page_type (page,pagetype),
 	KEY timestamp (timestamp),

@@ -30,11 +30,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Page types per page.** The page type chart shows the page types the page
   itself was viewed with, at most the 20 most viewed, instead of every page
   type of the installation.
-- **Columns `page`, `pagetype`, and `timestamp` are `NOT NULL`.** Requires a
-  database schema update.
+- **Columns `page`, `pagetype`, and `timestamp` are `NOT NULL`.** The index
+  on `page` alone is dropped, as the other indexes start with the page.
+  Requires a database schema update.
+- **Endpoint setting checked.** `view_tracker.endpoint` is HTML-escaped in
+  the markup and takes the characters that browsers and TYPO3 both leave
+  unencoded in a path, or percent-encoded ones; leading and trailing
+  whitespace is ignored. A value with other characters, such as a space
+  inside, a quote, `(`, or an umlaut, or with a `.` or `..` segment, never
+  matched a request and now falls back to `/_b13vt`.
+- **Page module with disabled languages.** The charts include languages that
+  are disabled in the site configuration, so their views stay visible.
 
 ### Fixed
 
+- **Workspace previews.** A page rendered in a workspace, such as from a
+  preview link, renders no pixel, and the endpoint does not count requests
+  with the preview cookie of EXT:workspaces. Drafts no longer add views to
+  the live page or show up with views once published. The top records of
+  the Page module name an unpublished workspace version by table and uid
+  instead of its title.
 - **Invalid pixel requests.** A page ID that does not fit the column, or
   parameters sent as arrays, no longer cause a server error; such a request
   gets the pixel and is not counted. A failing storage logs a warning and
@@ -71,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **More bots.** Headless browsers, `curl`, `wget`, common HTTP libraries
   such as `okhttp`, and link previews (any User-Agent with `preview`) are
   not counted.
+- **German labels.** The page type chart of the Page module is translated.
 - **ViewHelper without request.** `<vt:pixel />` renders nothing instead of
   failing in a template rendered without request, such as a mail.
 

@@ -92,6 +92,9 @@ final class DatabaseStorageTest extends FunctionalTestCase
 
         $result = $this->subject->getMostViewed(10, 0);
         self::assertSame([2, 1, 4], array_map(static fn(array $row): int => (int)$row['page'], $result));
+
+        self::assertSame([], $this->subject->getMostViewed(0));
+        self::assertSame([], $this->subject->getMostViewed(-1));
     }
 
     #[Test]

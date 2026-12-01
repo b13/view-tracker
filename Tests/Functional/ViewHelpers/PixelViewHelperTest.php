@@ -13,8 +13,11 @@ declare(strict_types=1);
 namespace B13\ViewTracker\Tests\Functional\ViewHelpers;
 
 use B13\ViewTracker\Service\PixelRenderer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -64,6 +67,59 @@ final class PixelViewHelperTest extends FunctionalTestCase
         $output = $this->render(['uid' => 12], '0', ['view_tracker' => ['endpoint' => '/_count']]);
 
         self::assertStringContainsString('data-src="/_count?page=12"', $output);
+    }
+
+    public static function unsafeEndpointProvider(): \Generator
+    {
+        yield 'double quote' => ['/_b"onerror="alert(1)'];
+        yield 'angle bracket' => ['/_b<script>'];
+        yield 'space' => ['/my count'];
+        yield 'umlaut' => ['/zähler'];
+        yield 'dot segment' => ['/../_count'];
+        yield 'encoded dot segment' => ['/%2e%2E/_count'];
+        yield 'encoded single dot' => ['%2e'];
+        yield 'apostrophe' => ["/a'b"];
+        yield 'parenthesis' => ['/a(b)'];
+        yield 'newline inside' => ["/a\n/b"];
+        yield 'newline at the end of a segment' => ["/a\n/b/"];
+        yield 'query' => ['/_count?x=1'];
+    }
+
+    #[Test]
+    #[DataProvider('unsafeEndpointProvider')]
+    public function endpointSettingWithUnsafeCharactersKeepsTheDefault(string $endpoint): void
+    {
+        $output = $this->render(['uid' => 12], '0', ['view_tracker' => ['endpoint' => $endpoint]]);
+
+        self::assertStringContainsString('data-src="/_b13vt?page=12"', $output);
+    }
+
+    public static function pathEndpointProvider(): \Generator
+    {
+        yield 'nested path' => ['/stats/v1.count', '/stats/v1.count'];
+        yield 'plus and colon' => ['/pv+1:x', '/pv+1:x'];
+        yield 'percent-encoded' => ['/z%C3%A4hler', '/z%C3%A4hler'];
+        yield 'ampersand, escaped' => ['/a&b', '/a&amp;b'];
+        yield 'empty segment' => ['/stats//count', '/stats//count'];
+        yield 'trailing newline, as from a YAML block' => ["/count\n", '/count'];
+    }
+
+    #[Test]
+    #[DataProvider('pathEndpointProvider')]
+    public function endpointSettingWithPathCharactersIsUsed(string $endpoint, string $expected): void
+    {
+        $output = $this->render(['uid' => 12], '0', ['view_tracker' => ['endpoint' => $endpoint]]);
+
+        self::assertStringContainsString('data-src="' . $expected . '?page=12"', $output);
+        self::assertStringContainsString('<img src="' . $expected . '?page=12"', $output);
+    }
+
+    #[Test]
+    public function nothingIsRenderedInAWorkspacePreview(): void
+    {
+        $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect(1));
+
+        self::assertSame('', $this->render(['uid' => 12], '0'));
     }
 
     #[Test]

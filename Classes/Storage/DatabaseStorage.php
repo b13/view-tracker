@@ -68,24 +68,24 @@ class DatabaseStorage implements StorageInterface, RecordStatisticsInterface, Pa
 
     public function getMostViewed(int $limit = 10, ?int $pageType = null, ?\DateTimeInterface $start = null, ?\DateTimeInterface $end = null): array
     {
-        $connection = $this->connectionPool->getConnectionForTable(self::TABLE_NAME);
-        $startTs = $start?->getTimestamp() ?? 0;
-        $endTs = $end?->getTimestamp() ?? time();
-
-        $sql = 'SELECT page, COUNT(*) AS hits FROM ' . self::TABLE_NAME
-            . ' WHERE timestamp >= ? AND timestamp <= ?';
-        $params = [$startTs, $endTs];
-        $paramTypes = [ParameterType::INTEGER, ParameterType::INTEGER];
-
-        if ($pageType !== null) {
-            $sql .= ' AND pagetype = ?';
-            $params[] = $pageType;
-            $paramTypes[] = ParameterType::INTEGER;
+        if ($limit < 1) {
+            return [];
         }
-
-        $sql .= ' GROUP BY page ORDER BY hits DESC LIMIT ' . $limit;
-
-        return $connection->executeQuery($sql, $params, $paramTypes)->fetchAllAssociative();
+        $queryBuilder = $this->getQueryBuilder();
+        $queryBuilder->select('page')
+            ->addSelectLiteral($queryBuilder->expr()->count('*', 'hits'))
+            ->from(self::TABLE_NAME)
+            ->where(
+                $queryBuilder->expr()->gte('timestamp', $queryBuilder->createNamedParameter($start?->getTimestamp() ?? 0, ParameterType::INTEGER)),
+                $queryBuilder->expr()->lte('timestamp', $queryBuilder->createNamedParameter($end?->getTimestamp() ?? time(), ParameterType::INTEGER)),
+            )
+            ->groupBy('page')
+            ->orderBy('hits', 'DESC')
+            ->setMaxResults($limit);
+        if ($pageType !== null) {
+            $queryBuilder->andWhere($queryBuilder->expr()->eq('pagetype', $queryBuilder->createNamedParameter($pageType, ParameterType::INTEGER)));
+        }
+        return $queryBuilder->executeQuery()->fetchAllAssociative();
     }
 
     public function getViewsForPage(int $pageId, ?\DateTimeInterface $start = null, ?\DateTimeInterface $end = null, ?int $pageType = null): int
@@ -96,7 +96,7 @@ class DatabaseStorage implements StorageInterface, RecordStatisticsInterface, Pa
 
         $sql = 'SELECT COUNT(*) FROM ' . self::TABLE_NAME . ' WHERE page = ?';
         $params = [$pageId];
-        // Without a period the index on the page alone answers the query.
+        // Without a period the index on page and time answers the query by its prefix.
         if ($start !== null || $end !== null) {
             $sql .= ' AND timestamp >= ? AND timestamp <= ?';
             $params[] = $startTs;

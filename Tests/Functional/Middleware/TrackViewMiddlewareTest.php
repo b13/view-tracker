@@ -229,6 +229,15 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
         self::assertSame([], $this->countedViews());
     }
 
+    #[Test]
+    public function viewsOfWorkspacePreviewLinksAreNotCounted(): void
+    {
+        $response = $this->process($this->pixelRequest('/_b13vt?page=12')->withCookieParams(['ADMCMD_prev' => 'abc']));
+
+        self::assertSame('image/png', $response->getHeaderLine('Content-Type'));
+        self::assertSame([], $this->countedViews());
+    }
+
     public static function passThroughProvider(): \Generator
     {
         yield 'other path' => ['/some/page?page=12'];
@@ -358,6 +367,29 @@ final class TrackViewMiddlewareTest extends FunctionalTestCase
         $this->process($this->pixelRequest('/_b13vt?page=12', $site));
         self::assertFalse($this->handlerCalled);
         self::assertCount(1, $this->countedViews());
+    }
+
+    #[Test]
+    public function endpointSettingWithUnsafeCharactersKeepsTheDefault(): void
+    {
+        $site = $this->site(['view_tracker' => ['endpoint' => '/_b"onerror="x']]);
+
+        $this->process($this->pixelRequest('/_b13vt?page=12', $site));
+
+        self::assertFalse($this->handlerCalled);
+        self::assertCount(1, $this->countedViews());
+    }
+
+    #[Test]
+    public function endpointSettingWithPathCharactersIsCounted(): void
+    {
+        foreach (['/pv+1', '/a&b', '/stats//count', '/z%C3%A4hler'] as $endpoint) {
+            $site = $this->site(['view_tracker' => ['endpoint' => $endpoint]]);
+            $this->process($this->pixelRequest($endpoint . '?page=12', $site));
+            self::assertFalse($this->handlerCalled, $endpoint);
+        }
+
+        self::assertCount(4, $this->countedViews());
     }
 
     #[Test]
