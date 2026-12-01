@@ -99,7 +99,10 @@ They cover the live page in every language of the site that the editor may
 see, including hidden translations and disabled languages; workspace
 versions have no views of their own. Views in a workspace preview are not
 counted: the ViewHelper and the site setting render no pixel there, and the
-endpoint ignores requests with the preview cookie.
+endpoint ignores requests with the preview cookie. EXT:workspaces keeps that
+cookie until the browser is closed, even after the preview link expired, so
+a browser that opened a preview link is not counted for the rest of that
+session.
 
 On a detail page, a table below the charts lists the ten records the page
 showed most since tracking began, such as news articles, with their title,
