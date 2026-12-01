@@ -32,6 +32,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 final readonly class TrackViewMiddleware implements MiddlewareInterface
 {
     public const PIXEL_PATH = 'EXT:view_tracker/Resources/Private/Image/pixel.png';
+    /** Set by EXT:workspaces for a preview link, see WorkspacePreview. */
+    private const WORKSPACE_PREVIEW_COOKIE = 'ADMCMD_prev';
     private const LANGUAGE_MAX_LENGTH = 10;
     private const ID_PATTERN = '/^[1-9][0-9]{0,9}$/';
     /** The largest value of the signed int(11) columns. */
@@ -58,7 +60,10 @@ final readonly class TrackViewMiddleware implements MiddlewareInterface
         if (!in_array($request->getUri()->getPath(), PixelRenderer::getAcceptedEndpointPaths($site, $request->getUri()->getHost()), true) || !($query['page'] ?? false)) {
             return $handler->handle($request);
         }
-        if (isset($request->getCookieParams()[BackendUserAuthentication::getCookieName()])) {
+        // Editors and anyone viewing a workspace preview link: neither is a
+        // visitor of the live page.
+        $cookies = $request->getCookieParams();
+        if (isset($cookies[BackendUserAuthentication::getCookieName()]) || isset($cookies[self::WORKSPACE_PREVIEW_COOKIE])) {
             return $this->pixelResponse();
         }
         // Everything below is client input: a value that does not fit is

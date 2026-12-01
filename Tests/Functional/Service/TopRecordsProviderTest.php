@@ -89,6 +89,20 @@ final class TopRecordsProviderTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function unpublishedWorkspaceVersionsShowNoTitle(): void
+    {
+        // A record created in a workspace has no live counterpart; its
+        // title is not shown in the live Page module.
+        $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', ['uid' => 23, 'pid' => 0, 'title' => 'Unreleased product', 't3ver_wsid' => 1, 't3ver_state' => 1]);
+        $this->insertViews(5, 'pages', 23, 2);
+
+        $records = $this->get(TopRecordsProvider::class)->getTopRecords([5]);
+
+        self::assertSame(['pages:23'], array_column($records, 'title'));
+        self::assertSame([false], array_column($records, 'deleted'));
+    }
+
+    #[Test]
     public function pageWithoutRecordsHasNoTopList(): void
     {
         $this->insertViews(5, '', 0, 3);

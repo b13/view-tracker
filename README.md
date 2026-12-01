@@ -20,14 +20,18 @@ composer require b13/view-tracker
 ## Including the Pixel
 
 Add the pixel to your main template, or let a site setting add it to every
-page (option 3). Make sure to use the localized page ID if you want to track
-language versions separately.
+page (option 3). The ViewHelper and the site setting count each language
+version on its own page ID.
 
 ### Option 1: `<img>` tag
 
 ```html
 <img src="/_b13vt?page={data.uid}" style="position: fixed; z-index: -1000;" loading="eager" alt="" />
 ```
+
+`{data.uid}` is the page ID of the default language, so every language
+counts on that page. To count a translation on its own page ID, pass the
+localized ID (`_LOCALIZED_UID` of the page record) or use option 2.
 
 On a site whose base has a path, such as `https://example.com/blog/`, put the
 path in front: `/blog/_b13vt`; the same goes for a language on a host of its
@@ -92,8 +96,10 @@ View statistics are shown automatically in the header area of each page in
 the TYPO3 backend. Charts include total views, last 7 / 30 days, last 12
 months, and views by page type (the 20 most viewed page types of the page).
 They cover the live page in every language of the site that the editor may
-see, including hidden translations; workspace versions have no views of
-their own.
+see, including hidden translations and disabled languages; workspace
+versions have no views of their own. Views in a workspace preview are not
+counted: the ViewHelper and the site setting render no pixel there, and the
+endpoint ignores requests with the preview cookie.
 
 On a detail page, a table below the charts lists the ten records the page
 showed most since tracking began, such as news articles, with their title,
@@ -199,7 +205,11 @@ endpoint lives below that path (`/blog/_b13vt`), so the request reaches the
 right site; a language on a host of its own with a path, such as
 `https://example.de/de/`, uses that path (`/de/_b13vt`). A setting that
 already starts with the base path is used as it is. The endpoint must not be
-the start page of a language: such a value is not counted.
+the start page of a language: such a value is not counted. The path takes
+letters, digits, `-`, `_`, `.`, `~`, `$`, `&`, `+`, `,`, `;`, `=`, `:`, `@`,
+and percent-encoded characters. Leading and trailing whitespace is ignored;
+a value with a space inside, a quote, `(`, `)`, `!`, `*`, an umlaut, or a
+`.` or `..` segment falls back to `/_b13vt`.
 
 After changing the value, flush TYPO3 caches so the ViewHelper re-renders.
 
@@ -334,8 +344,9 @@ links do not carry personal identifiers such as a recipient ID in
 What View Tracker does **not** do:
 
 - set or read cookies, local storage or any other identifier in the browser
-  (it only checks whether a TYPO3 backend session cookie is present, so that
-  editors are not counted)
+  (it only checks whether a TYPO3 backend session cookie or the workspace
+  preview cookie is present, so that editors and preview links are not
+  counted)
 - store IP addresses, the full `User-Agent` string or the full referrer URL
 - write request headers or IP addresses to the TYPO3 log; a counted view
   produces at most a `debug` entry with page ID and page type

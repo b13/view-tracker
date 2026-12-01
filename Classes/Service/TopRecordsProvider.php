@@ -46,8 +46,9 @@ final class TopRecordsProvider
     /**
      * Title and type of a record as editors know them. A record that is gone
      * is marked as deleted and named by table and uid, and so is a record
-     * the editor may not see: the table is not allowed for listing, or the
-     * page it is stored on is not accessible.
+     * the editor may not see: the table is not allowed for listing, the
+     * page it is stored on is not accessible, or it is a workspace version
+     * that is not published.
      *
      * @return array{title: string, tableLabel: string, deleted: bool}
      */
@@ -55,13 +56,18 @@ final class TopRecordsProvider
     {
         $hasTca = is_array($GLOBALS['TCA'][$table]['ctrl'] ?? null);
         $record = $hasTca ? BackendUtility::getRecord($table, $uid) : null;
-        $title = is_array($record) && $this->mayRead($table, $record) ? trim(BackendUtility::getRecordTitle($table, $record)) : '';
+        $title = is_array($record) && $this->isLive($table, $record) && $this->mayRead($table, $record) ? trim(BackendUtility::getRecordTitle($table, $record)) : '';
         return [
             'title' => $title !== '' ? $title : $table . ':' . $uid,
             'tableLabel' => ($hasTca ? $this->translate((string)($GLOBALS['TCA'][$table]['ctrl']['title'] ?? '')) : '') ?: $table,
             // Without TCA, nobody can tell whether the record still exists.
             'deleted' => $hasTca && !is_array($record),
         ];
+    }
+
+    private function isLive(string $table, array $record): bool
+    {
+        return empty($GLOBALS['TCA'][$table]['ctrl']['versioningWS']) || (int)($record['t3ver_wsid'] ?? 0) === 0;
     }
 
     private function mayRead(string $table, array $record): bool

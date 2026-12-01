@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace B13\ViewTracker\Service;
 
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\SystemResource\Publishing\SystemResourcePublisherInterface;
@@ -32,10 +33,17 @@ use TYPO3\CMS\Frontend\Page\PageInformation;
 final class PixelRenderer
 {
     public const DEFAULT_ENDPOINT = '/_b13vt';
+    /**
+     * Path segments of the characters that both browsers and TYPO3 leave
+     * unencoded in a URL path, or percent-encoded ones. Not "." or "..",
+     * not even encoded. An empty segment ("//") passes as it is.
+     */
+    private const ENDPOINT_SEGMENT_PATTERN = '#^(?:[A-Za-z0-9._~$&+,;=:@-]|%[0-9A-Fa-f]{2})*$#D';
     private const SCRIPT_PATH = 'EXT:view_tracker/Resources/Public/JavaScript/b13vt.js';
 
     public function __construct(
         private readonly RecordResolver $recordResolver,
+        private readonly Context $context,
     ) {}
 
     public function render(ServerRequestInterface $request): string
@@ -59,10 +67,14 @@ final class PixelRenderer
 
     /**
      * The pixel URL for the current page, HTML-encoded as it appears in the
-     * markup. Empty if there is no page to count.
+     * markup. Empty if there is no page to count, and in a workspace
+     * preview: drafts never count as views of the live page.
      */
     public function getSource(ServerRequestInterface $request): string
     {
+        if ((int)$this->context->getPropertyFromAspect('workspace', 'id', 0) !== 0) {
+            return '';
+        }
         $pageInformation = $request->getAttribute('frontend.page.information');
         if (!$pageInformation instanceof PageInformation) {
             return '';
@@ -72,7 +84,7 @@ final class PixelRenderer
         if (!$pageId) {
             return '';
         }
-        $src = $this->getEndpoint($request) . '?page=' . $pageId;
+        $src = htmlspecialchars($this->getEndpoint($request)) . '?page=' . $pageId;
         $type = $request->getAttribute('routing')?->getPageType();
         if ($type) {
             $src .= '&amp;type=' . (int)$type . '&amp;ts=' . $this->recordResolver->signPageType($pageId, (int)$type);
@@ -159,9 +171,20 @@ final class PixelRenderer
 
     private static function getConfiguredEndpoint(Site $site): string
     {
-        $endpoint = trim((string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT), '/ ');
-        // An empty setting would turn the start page into the endpoint.
-        return '/' . ($endpoint !== '' ? $endpoint : ltrim(self::DEFAULT_ENDPOINT, '/'));
+        $endpoint = trim((string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT), "/ \t\n\r\0\x0B");
+        // An empty setting would turn the start page into the endpoint. A
+        // path with characters that the browser or TYPO3 encodes, such as a
+        // space or "'", never matches the request path, and a dot segment
+        // is resolved by the browser, so neither is used.
+        if ($endpoint === '') {
+            return self::DEFAULT_ENDPOINT;
+        }
+        foreach (explode('/', $endpoint) as $segment) {
+            if (in_array(rawurldecode($segment), ['.', '..'], true) || preg_match(self::ENDPOINT_SEGMENT_PATTERN, $segment) !== 1) {
+                return self::DEFAULT_ENDPOINT;
+            }
+        }
+        return '/' . $endpoint;
     }
 
     /**

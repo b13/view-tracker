@@ -82,9 +82,10 @@ final class PageModuleStatisticsListener
             /** @var Site $site */
             $site = $event->getRequest()->getAttribute('site');
             // The Page module passes the translated page after a language
-            // switch; the statistics always cover the page in all languages.
+            // switch; the statistics always cover the page in all languages,
+            // disabled ones included, as their views stay in the history.
             $defaultLanguagePageId = (int)($pageRecord['l10n_parent'] ?? 0) ?: $id;
-            $languages = $this->pageTranslations->getLivePages($defaultLanguagePageId, $site->getLanguages(), $GLOBALS['BE_USER'] ?? null);
+            $languages = $this->pageTranslations->getLivePages($defaultLanguagePageId, $site->getAllLanguages(), $GLOBALS['BE_USER'] ?? null);
             // A page that exists only in a workspace, or only in languages
             // the editor may not see, has no statistics to show.
             if ($languages === []) {
