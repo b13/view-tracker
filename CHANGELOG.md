@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-02
+
 ### Added
 
 - **Grouped counts for the Page module.** The new optional
@@ -31,8 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   itself was viewed with, at most the 20 most viewed, instead of every page
   type of the installation.
 - **Columns `page`, `pagetype`, and `timestamp` are `NOT NULL`.** The index
-  on `page` alone is dropped, as the other indexes start with the page.
-  Requires a database schema update.
+  on `page` alone is no longer defined, as the other indexes start with the
+  page. Requires a database schema update: `extension:setup` changes the
+  columns, and Analyze Database Structure offers to drop the index `page`
+  under "Remove". Keeping it does no harm.
 - **Endpoint setting checked.** `view_tracker.endpoint` is HTML-escaped in
   the markup and takes the characters that browsers and TYPO3 both leave
   unencoded in a path, or percent-encoded ones; leading and trailing
