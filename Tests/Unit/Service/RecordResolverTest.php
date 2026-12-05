@@ -169,6 +169,35 @@ final class RecordResolverTest extends UnitTestCase
     }
 
     #[Test]
+    public function configuredRouteArgumentWithoutMapperNeedsAValidCacheHash(): void
+    {
+        // A route such as /detail/{news} with requirements but no aspect:
+        // the argument is dynamic and anybody could put any uid there.
+        $site = $this->site([], ['records' => ['tx_news_domain_model_news:tx_news_pi1/news']]);
+        $routeArguments = ['tx_news_pi1' => ['news' => '987654']];
+
+        self::assertNull($this->resolveWith($site, new PageArguments(5, '0', $routeArguments, [], [])));
+
+        $query = $routeArguments;
+        $query['cHash'] = $this->cacheHashCalculator()->generateForParameters(HttpUtility::buildQueryString(['id' => 5] + $routeArguments));
+        self::assertEquals(
+            new TrackedRecord('tx_news_domain_model_news', 987654),
+            $this->resolveWith($site, new PageArguments(5, '0', $routeArguments, [], $query))
+        );
+    }
+
+    #[Test]
+    public function newsIsSetUpWithoutTheSiteSet(): void
+    {
+        $site = new Site('main', 1, ['base' => 'https://example.com/']);
+
+        self::assertEquals(
+            new TrackedRecord('tx_news_domain_model_news', 42),
+            $this->resolveWith($site, new PageArguments(5, '0', ['tx_news_pi1' => ['news' => '42']], ['tx_news_pi1' => ['news' => '42']]))
+        );
+    }
+
+    #[Test]
     public function otherArgumentsAndInvalidValuesAreNoRecord(): void
     {
         $site = $this->site([], ['records' => ['tx_news_domain_model_news:tx_news_pi1/news', 'not a table:x']]);
@@ -206,7 +235,8 @@ final class RecordResolverTest extends UnitTestCase
 
     private function resolve(array $configuration, array $settings, array $routeArguments): ?TrackedRecord
     {
-        return $this->resolveWith($this->site($configuration, $settings), new PageArguments(5, '0', $routeArguments));
+        // Arguments of a route enhancer that a mapper resolved are static.
+        return $this->resolveWith($this->site($configuration, $settings), new PageArguments(5, '0', $routeArguments, $routeArguments));
     }
 
     private function resolveWith(Site $site, PageArguments $routing): ?TrackedRecord

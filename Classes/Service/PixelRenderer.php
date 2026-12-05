@@ -13,7 +13,9 @@ declare(strict_types=1);
 namespace B13\ViewTracker\Service;
 
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\SystemResource\Publishing\SystemResourcePublisherInterface;
 use TYPO3\CMS\Core\SystemResource\SystemResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -31,10 +33,17 @@ use TYPO3\CMS\Frontend\Page\PageInformation;
 final class PixelRenderer
 {
     public const DEFAULT_ENDPOINT = '/_b13vt';
+    /**
+     * Path segments of the characters that both browsers and TYPO3 leave
+     * unencoded in a URL path, or percent-encoded ones. Not "." or "..",
+     * not even encoded. An empty segment ("//") passes as it is.
+     */
+    private const ENDPOINT_SEGMENT_PATTERN = '#^(?:[A-Za-z0-9._~$&+,;=:@-]|%[0-9A-Fa-f]{2})*$#D';
     private const SCRIPT_PATH = 'EXT:view_tracker/Resources/Public/JavaScript/b13vt.js';
 
     public function __construct(
         private readonly RecordResolver $recordResolver,
+        private readonly Context $context,
     ) {}
 
     public function render(ServerRequestInterface $request): string
@@ -58,10 +67,14 @@ final class PixelRenderer
 
     /**
      * The pixel URL for the current page, HTML-encoded as it appears in the
-     * markup. Empty if there is no page to count.
+     * markup. Empty if there is no page to count, and in a workspace
+     * preview: drafts never count as views of the live page.
      */
     public function getSource(ServerRequestInterface $request): string
     {
+        if ((int)$this->context->getPropertyFromAspect('workspace', 'id', 0) !== 0) {
+            return '';
+        }
         $pageInformation = $request->getAttribute('frontend.page.information');
         if (!$pageInformation instanceof PageInformation) {
             return '';
@@ -71,10 +84,10 @@ final class PixelRenderer
         if (!$pageId) {
             return '';
         }
-        $src = $this->getEndpoint($request) . '?page=' . $pageId;
+        $src = htmlspecialchars($this->getEndpoint($request)) . '?page=' . $pageId;
         $type = $request->getAttribute('routing')?->getPageType();
         if ($type) {
-            $src .= '&amp;type=' . (int)$type;
+            $src .= '&amp;type=' . (int)$type . '&amp;ts=' . $this->recordResolver->signPageType($pageId, (int)$type);
         }
         $record = $this->recordResolver->resolve($request, $pageId);
         if ($record !== null) {
@@ -86,9 +99,92 @@ final class PixelRenderer
     public function getEndpoint(ServerRequestInterface $request): string
     {
         $site = $request->getAttribute('site');
+        $language = $request->getAttribute('language');
         return $site instanceof Site
-            ? (string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT)
+            ? self::getEndpointPath($site, $language instanceof SiteLanguage ? $language : null)
             : self::DEFAULT_ENDPOINT;
+    }
+
+    /**
+     * The path the pixel is requested from. A site whose base has a path,
+     * such as /blog/, only gets requests below that path, so the endpoint
+     * lives there too, unless the setting already names it with that path.
+     * A language on a host of its own takes the path of its own base.
+     */
+    public static function getEndpointPath(Site $site, ?SiteLanguage $language = null): string
+    {
+        $endpoint = self::getConfiguredEndpoint($site);
+        $base = self::getBasePath($site, $language);
+        if ($base === '' || ($endpoint !== $base && str_starts_with($endpoint . '/', $base . '/'))) {
+            return $endpoint;
+        }
+        return $base . $endpoint;
+    }
+
+    /**
+     * Every path the middleware counts on for this site: the endpoint of the
+     * site and of each language, and the setting as it is (as pages rendered
+     * by earlier versions request it, wherever such a request still reaches
+     * the site), each with and without a trailing slash. The start page of the site or a language on the host
+     * of the request never is.
+     *
+     * @return list<string>
+     */
+    public static function getAcceptedEndpointPaths(Site $site, string $host = ''): array
+    {
+        $startPages = ['/'];
+        $candidates = [self::getEndpointPath($site), self::getConfiguredEndpoint($site)];
+        foreach (array_merge([null], $site->getAllLanguages()) as $language) {
+            $base = $language === null ? $site->getBase() : $language->getBase();
+            // Only start pages on the host of the request, or without host.
+            if ($host === '' || $base->getHost() === '' || strcasecmp($base->getHost(), $host) === 0) {
+                $startPages[] = rtrim($base->getPath(), '/');
+                $startPages[] = rtrim($base->getPath(), '/') . '/';
+            }
+            if ($language !== null) {
+                $candidates[] = self::getEndpointPath($site, $language);
+            }
+        }
+        $paths = [];
+        foreach ($candidates as $path) {
+            foreach ([$path, $path . '/'] as $candidate) {
+                if (!in_array($candidate, $startPages, true)) {
+                    $paths[] = $candidate;
+                }
+            }
+        }
+        return array_values(array_unique($paths));
+    }
+
+    private static function getBasePath(Site $site, ?SiteLanguage $language): string
+    {
+        $siteBase = $site->getBase();
+        if ($language !== null) {
+            $languageBase = $language->getBase();
+            // A host or port of its own: the site base does not route there.
+            if ($languageBase->getHost() !== '' && ($languageBase->getHost() !== $siteBase->getHost() || $languageBase->getPort() !== $siteBase->getPort())) {
+                return rtrim($languageBase->getPath(), '/');
+            }
+        }
+        return rtrim($siteBase->getPath(), '/');
+    }
+
+    private static function getConfiguredEndpoint(Site $site): string
+    {
+        $endpoint = trim((string)$site->getSettings()->get('view_tracker.endpoint', self::DEFAULT_ENDPOINT), "/ \t\n\r\0\x0B");
+        // An empty setting would turn the start page into the endpoint. A
+        // path with characters that the browser or TYPO3 encodes, such as a
+        // space or "'", never matches the request path, and a dot segment
+        // is resolved by the browser, so neither is used.
+        if ($endpoint === '') {
+            return self::DEFAULT_ENDPOINT;
+        }
+        foreach (explode('/', $endpoint) as $segment) {
+            if (in_array(rawurldecode($segment), ['.', '..'], true) || preg_match(self::ENDPOINT_SEGMENT_PATTERN, $segment) !== 1) {
+                return self::DEFAULT_ENDPOINT;
+            }
+        }
+        return '/' . $endpoint;
     }
 
     /**

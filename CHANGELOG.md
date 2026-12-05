@@ -7,6 +7,100 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-02
+
+### Added
+
+- **Grouped counts for the Page module.** The new optional
+  `PageStatisticsInterface` counts the views of several pages in one query
+  each for the totals, the bars of a period, and the page types. The charts
+  of the Page module use it instead of one query per page and bar. Without
+  it, the page type chart asks for the first 50 page types of the
+  installation only.
+  `DatabaseStorage` implements it. `StatisticsService::getMostViewed()`
+  passes a period on to the storage. A storage that extends `DatabaseStorage`
+  and overrides `getViewsForPage()` keeps the previous way until it
+  implements the new methods, too.
+
+### Changed
+
+- **Page type only with signature.** The pixel signs a page type other than
+  0, like the record of a detail page. A request with an unsigned page type
+  counts as page type 0, so nobody can fill the statistics with invented
+  page types. Pages cached before the update count as page type 0 until the
+  cache is renewed.
+- **Page types per page.** The page type chart shows the page types the page
+  itself was viewed with, at most the 20 most viewed, instead of every page
+  type of the installation.
+- **Columns `page`, `pagetype`, and `timestamp` are `NOT NULL`.** The index
+  on `page` alone is no longer defined, as the other indexes start with the
+  page. Requires a database schema update: `extension:setup` changes the
+  columns, and Analyze Database Structure offers to drop the index `page`
+  under "Remove". Keeping it does no harm.
+- **Endpoint setting checked.** `view_tracker.endpoint` is HTML-escaped in
+  the markup and takes the characters that browsers and TYPO3 both leave
+  unencoded in a path, or percent-encoded ones; leading and trailing
+  whitespace is ignored. A value with other characters, such as a space
+  inside, a quote, `(`, or an umlaut, or with a `.` or `..` segment, never
+  matched a request and now falls back to `/_b13vt`.
+- **Page module with disabled languages.** The charts include languages that
+  are disabled in the site configuration, so their views stay visible.
+
+### Fixed
+
+- **Workspace previews.** A page rendered in a workspace, such as from a
+  preview link, renders no pixel, and the endpoint does not count requests
+  with the preview cookie of EXT:workspaces. Drafts no longer add views to
+  the live page or show up with views once published. The top records of
+  the Page module name an unpublished workspace version by table and uid
+  instead of its title.
+- **Invalid pixel requests.** A page ID that does not fit the column, or
+  parameters sent as arrays, no longer cause a server error; such a request
+  gets the pixel and is not counted. A failing storage logs a warning and
+  still answers with the pixel.
+- **Sites with a path in the base.** On a site such as
+  `https://example.com/blog/`, the pixel is requested below that path, so
+  views are counted. A setting that already names the base path
+  (`/blog/_b13vt`) keeps working. A language on a host or port of its own
+  with a path, such as `https://example.de/de/`, is counted below that path,
+  too. The endpoint
+  also answers with a trailing slash, the setting may be given without
+  leading slash, and an empty `view_tracker.endpoint` falls back to
+  `/_b13vt`.
+- **Failing listeners.** An exception in a listener of
+  `EnrichTrackingDataEvent` is logged and the pixel is returned, as for a
+  failing storage.
+- **Hidden translations and workspaces in the Page module.** Hidden and
+  scheduled translations keep their statistics, and a workspace version no
+  longer takes the place of the live page. Only languages the editor may see
+  are shown.
+- **Views at midnight.** A view at the start of a day counted for that day
+  and the day before.
+- **Top records and access rights.** A record from a table or page the
+  editor has no access to shows as table and uid instead of its title.
+- **Record from a route argument without mapper.** Such an argument now needs
+  a valid `cHash`, like a query argument; only arguments resolved by a
+  mapper, or declared static in the route enhancer, count without one.
+- **EXT:news without the site set.** The default for `view_tracker.records`
+  applies on sites that do not import the site set, too, so such a site now
+  counts news articles on detail pages. Set `view_tracker.records: []` to
+  switch it off.
+- **Backend cookie name.** Editors are not counted with a custom
+  `$GLOBALS['TYPO3_CONF_VARS']['BE']['cookieName']` either.
+- **More bots.** Headless browsers, `curl`, `wget`, common HTTP libraries
+  such as `okhttp`, and link previews (any User-Agent with `preview`) are
+  not counted.
+- **German labels.** The page type chart of the Page module is translated.
+- **ViewHelper without request.** `<vt:pixel />` renders nothing instead of
+  failing in a template rendered without request, such as a mail.
+
+### Documentation
+
+- **Content Security Policy.** The README says which policy lets the pixel
+  script run.
+- **Custom storages.** The return values of `StorageInterface` are
+  documented.
+
 ## [1.4.1] — 2026-11-30
 
 ### Fixed
@@ -44,6 +138,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Links in the README.**
+
+## [1.3.1] — 2026-11-27
+
+Same code as 1.3.0.
 
 ## [1.3.0] — 2026-11-27
 

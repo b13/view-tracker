@@ -20,14 +20,23 @@ composer require b13/view-tracker
 ## Including the Pixel
 
 Add the pixel to your main template, or let a site setting add it to every
-page (option 3). Make sure to use the localized page ID if you want to track
-language versions separately.
+page (option 3). The ViewHelper and the site setting count each language
+version on its own page ID.
 
 ### Option 1: `<img>` tag
 
 ```html
 <img src="/_b13vt?page={data.uid}" style="position: fixed; z-index: -1000;" loading="eager" alt="" />
 ```
+
+`{data.uid}` is the page ID of the default language, so every language
+counts on that page. To count a translation on its own page ID, pass the
+localized ID (`_LOCALIZED_UID` of the page record) or use option 2.
+
+On a site whose base has a path, such as `https://example.com/blog/`, put the
+path in front: `/blog/_b13vt`; the same goes for a language on a host of its
+own with a path, such as `https://example.de/de/`: `/de/_b13vt`. The
+ViewHelper and option 3 do that by themselves.
 
 ### Option 2: ViewHelper (recommended)
 
@@ -85,12 +94,22 @@ changing the value.
 
 View statistics are shown automatically in the header area of each page in
 the TYPO3 backend. Charts include total views, last 7 / 30 days, last 12
-months, and views by page type.
+months, and views by page type (the 20 most viewed page types of the page).
+They cover the live page in every language of the site that the editor may
+see, including hidden translations and disabled languages; workspace
+versions have no views of their own. Views in a workspace preview are not
+counted: the ViewHelper and the site setting render no pixel there, and the
+endpoint ignores requests with the preview cookie. EXT:workspaces keeps that
+cookie until the browser is closed, even after the preview link expired, so
+a browser that opened a preview link is not counted for the rest of that
+session.
 
 On a detail page, a table below the charts lists the ten records the page
 showed most since tracking began, such as news articles, with their title,
 type, and views across all languages of the page. A record deleted since then keeps its views and is
-marked as deleted. Pages without records show no table. See
+marked as deleted. A record the editor may not see, because the table is not
+allowed for listing or the page it is stored on is not accessible, shows as
+table and uid only. Pages without records show no table. See
 [Records on Detail Pages](#records-on-detail-pages).
 
 ## Configuration
@@ -156,7 +175,12 @@ elsewhere, implement `B13\ViewTracker\Storage\StorageInterface` and point the
 service `b13viewTracker.storage` to your class in your own `Services.yaml`.
 For the list of records in the Page module, the storage also implements
 `B13\ViewTracker\Storage\RecordStatisticsInterface`. Without it, the list
-does not show.
+does not show. With `B13\ViewTracker\Storage\PageStatisticsInterface`, the
+charts of the Page module come from a few grouped queries; without it, they
+are built from `getViewsForPage()`, one query per page and bar. A storage
+that extends `DatabaseStorage` and overrides `getViewsForPage()` overrides
+the methods of `PageStatisticsInterface` too, otherwise the charts use
+`getViewsForPage()`.
 
 ### Tracking Endpoint
 
@@ -179,7 +203,26 @@ view_tracker:
   endpoint: '/_yourpath'
 ```
 
+On a site whose base has a path, such as `https://example.com/blog/`, the
+endpoint lives below that path (`/blog/_b13vt`), so the request reaches the
+right site; a language on a host of its own with a path, such as
+`https://example.de/de/`, uses that path (`/de/_b13vt`). A setting that
+already starts with the base path is used as it is. The endpoint must not be
+the start page of a language: such a value is not counted. The path takes
+letters, digits, `-`, `_`, `.`, `~`, `$`, `&`, `+`, `,`, `;`, `=`, `:`, `@`,
+and percent-encoded characters. Leading and trailing whitespace is ignored;
+a value with a space inside, a quote, `(`, `)`, `!`, `*`, an umlaut, or a
+`.` or `..` segment falls back to `/_b13vt`.
+
 After changing the value, flush TYPO3 caches so the ViewHelper re-renders.
+
+### Content Security Policy
+
+The pixel is a small script from `EXT:view_tracker/Resources/Public/` without
+a nonce, as it is part of the cached page. A policy that allows scripts from
+the own origin (`script-src 'self'`), as the default frontend policy of TYPO3
+does, lets it run. A policy that allows only scripts with a nonce or hash
+blocks it, and no view is counted; allow `'self'` for scripts in that case.
 
 ### Records on Detail Pages
 
@@ -198,7 +241,8 @@ rendered:
   the route path counts.
 - **Configured** through the site setting `view_tracker.records`, as
   `table:argument/path`. A configured argument wins over the automatic
-  detection. EXT:news is set up by default:
+  detection. EXT:news is set up by default, also on a site that does not
+  import the site set; `records: []` switches it off:
 
 ```yaml
 view_tracker:
@@ -208,9 +252,11 @@ view_tracker:
 ```
 
 Only these arguments count. Pagination and other parameters never create a
-record. Without a route enhancer, a configured argument is part of the query
-string; it counts only if the URL carries a valid `cHash` that covers it, as
-links generated by TYPO3 do. A hand-written `?tx_news_pi1[news]=…` without
+record. A configured argument counts from the route if a mapper resolved it,
+such as a `PersistedAliasMapper`, or if the route enhancer declares it static,
+as TYPO3 then generates no `cHash` for it either. Without a route enhancer,
+or in a route without mapper for it, the argument is dynamic; it counts only if the URL
+carries a valid `cHash` that covers it, as links generated by TYPO3 do. A hand-written `?tx_news_pi1[news]=…` without
 `cHash` renders the page, but counts no record, so nobody can put records
 into the statistics, or into the cached page, through the address. Translations count for the record in the default language. To switch
 the automatic detection off, set `view_tracker.recordDetection: false`.
@@ -218,8 +264,18 @@ the automatic detection off, set `view_tracker.recordDetection: false`.
 The pixel carries the record with a signature based on the TYPO3
 `encryptionKey`, so the public tracking endpoint cannot be used to count
 records the website did not render. A pixel without a valid signature still
-counts the page, just without a record. After the `encryptionKey` changes,
-cached pages count without record until the cache is renewed.
+counts the page, just without a record. A page type other than 0 is signed
+the same way, so the page types in the statistics are the ones the website
+rendered; without a valid signature the view counts as page type 0. After the
+`encryptionKey` changes, cached pages count without record and as page type 0
+until the cache is renewed.
+
+The endpoint counts only page IDs that fit the database column. A request
+with an ID that does not fit, or with parameters in another form than the
+pixel sends, gets the pixel but is not counted. If the storage fails, for
+example before the database schema is updated, the endpoint still answers
+with the pixel and logs a warning with the class and code of the error, never
+its message, which could quote what the visitor sent.
 
 A detail view without a route argument, such as an Extbase action that
 finds its record in another way, can set the record with a listener for
@@ -231,9 +287,9 @@ final class TrackProduct
 {
     public function __invoke(ResolveTrackedRecordEvent $event): void
     {
-        // Take the uid from what the page rendered, never from the raw
-        // query string: see above.
-        $uid = (int)($event->request->getAttribute('routing')?->getRouteArguments()['product'] ?? 0);
+        // Take the uid from an argument a mapper resolved, never from the
+        // raw query string or an unmapped route argument: see above.
+        $uid = (int)($event->request->getAttribute('routing')?->getStaticArguments()['product'] ?? 0);
         if ($uid > 0) {
             $event->setRecord(new TrackedRecord('tx_shop_product', $uid));
         }
@@ -291,8 +347,9 @@ links do not carry personal identifiers such as a recipient ID in
 What View Tracker does **not** do:
 
 - set or read cookies, local storage or any other identifier in the browser
-  (it only checks whether a TYPO3 backend session cookie is present, so that
-  editors are not counted)
+  (it only checks whether a TYPO3 backend session cookie or the workspace
+  preview cookie is present, so that editors and preview links are not
+  counted)
 - store IP addresses, the full `User-Agent` string or the full referrer URL
 - write request headers or IP addresses to the TYPO3 log; a counted view
   produces at most a `debug` entry with page ID and page type
@@ -338,7 +395,7 @@ GPL-2.0-or-later — see the [LICENSE](LICENSE) file for details.
 View Tracker was created by Johannes Schlier and David Steeb and is maintained
 by [b13 GmbH](https://b13.com/?utm_source=view_tracker&utm_medium=readme), Stuttgart, Germany.
 
-[Find more TYPO3 extensions we have developed](https://b13.com/useful-typo3-extensions-from-b13-to-you?utm_source=view_tracker&utm_medium=readme)
+[Find more TYPO3 extensions we have developed](https://b13.com/typo3-extensions?utm_source=view_tracker&utm_medium=readme)
 that help us deliver value in client projects. As part of our work, we focus on
 testing and best practices to ensure long-term performance, reliability, and
 results in all our code.

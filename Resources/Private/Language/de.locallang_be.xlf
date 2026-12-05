@@ -23,6 +23,14 @@
                 <source>Last 12 months</source>
                 <target>Letzte 12 Monate</target>
             </trans-unit>
+            <trans-unit id="statistics.byPageType">
+                <source>By Page Type</source>
+                <target>Nach Seitentyp</target>
+            </trans-unit>
+            <trans-unit id="statistics.pageType">
+                <source>Type</source>
+                <target>Typ</target>
+            </trans-unit>
             <trans-unit id="topRecords.header">
                 <source>Top records on this page, all time</source>
                 <target>Meistgesehene Datensätze dieser Seite, gesamter Zeitraum</target>
