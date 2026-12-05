@@ -3,7 +3,7 @@
 Track page views reliably using a 1x1 pixel that bypasses caching.
 
 For dashboard widgets, analytics, and data aggregation, see
-[View Tracker Pro](https://b13.com/typo3-extensions?utm_source=view_tracker&utm_medium=readme).
+[View Tracker Pro](https://b13.com/products/view-tracker-pro-for-typo3?utm_source=view_tracker&utm_medium=readme).
 
 ## Compatibility
 
