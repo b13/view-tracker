@@ -1,0 +1,1 @@
+The View Statistics in the Page module of the page "Blog": buttons for Total, Last 7 days, Last 30 days, Last 12 months, and By Page Type above a bar chart of the views per day of the last 30 days, stacked by language, with a line for the total.

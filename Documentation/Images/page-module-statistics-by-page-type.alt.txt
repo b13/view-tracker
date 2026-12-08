@@ -1,0 +1,1 @@
+The chart "By Page Type" for the page "Home": the views since tracking began for page type 0 and page type 1, stacked by language.
