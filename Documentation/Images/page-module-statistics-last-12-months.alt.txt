@@ -1,0 +1,1 @@
+The chart "Last 12 months" for the page "Home": one bar per month, stacked by language, with a line for the total.
