@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Links to b13.com follow one scheme.** The README and the package
+  links point to the View Tracker page and to View Tracker Pro on b13.com,
+  and `composer.json` suggests View Tracker Pro and the two country
+  extensions.
+
 ## [1.5.0] — 2026-12-02
 
 ### Added
