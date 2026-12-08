@@ -10,11 +10,11 @@
 		"page views",
 		"privacy"
 	],
-	"homepage": "https://b13.com",
+	"homepage": "https://b13.com/typo3-extensions/view-tracker?utm_source=packagist&utm_medium=referral&utm_campaign=view-tracker",
 	"authors": [
 		{
 			"name": "b13 GmbH",
-			"homepage": "https://b13.com"
+			"homepage": "https://b13.com/?utm_source=packagist&utm_medium=referral&utm_campaign=view-tracker"
 		}
 	],
 	"support": {
@@ -33,6 +33,11 @@
 	"require-dev": {
 		"typo3/testing-framework": "^9.1",
 		"phpunit/phpunit": "^11.3"
+	},
+	"suggest": {
+		"b13/view-tracker-pro": "Dashboard widgets, an analysis module, exports, and mail reports for the counted views: https://b13.com/products/view-tracker-pro-for-typo3?utm_source=packagist&utm_medium=referral&utm_campaign=view-tracker",
+		"b13/view-tracker-cdn-country": "Adds the country of a view from CDN headers (Cloudflare, Fastly, CloudFront)",
+		"b13/view-tracker-geoip": "Adds the country of a view from a local MaxMind GeoIP database"
 	},
 	"extra": {
 		"typo3/cms": {

@@ -3,7 +3,7 @@
 Track page views reliably using a 1x1 pixel that bypasses caching.
 
 For dashboard widgets, analytics, and data aggregation, see
-[View Tracker Pro](https://b13.com/products/view-tracker-pro-for-typo3?utm_source=view_tracker&utm_medium=readme).
+[View Tracker Pro](https://b13.com/products/view-tracker-pro-for-typo3?utm_source=readme&utm_medium=referral&utm_campaign=view-tracker).
 
 ## Compatibility
 
@@ -386,16 +386,16 @@ GPL-2.0-or-later — see the [LICENSE](LICENSE) file for details.
 
 ## Related Extensions
 
-- **[View Tracker Pro](https://b13.com/products/view-tracker-pro-for-typo3?utm_source=view_tracker&utm_medium=readme)**—dashboard widgets, data aggregation, and server-side analytics (browser, operating system, device type, and origin of the visit)
+- **[View Tracker Pro](https://b13.com/products/view-tracker-pro-for-typo3?utm_source=readme&utm_medium=referral&utm_campaign=view-tracker)**—dashboard widgets, data aggregation, and server-side analytics (browser, operating system, device type, and origin of the visit)
 - **[View Tracker CDN Country](https://github.com/b13/view-tracker-cdn-country)**—country detection via CDN headers (Cloudflare, Fastly, CloudFront)
 - **[View Tracker GeoIP](https://github.com/b13/view-tracker-geoip)**—country detection via a local MaxMind GeoIP database
 
 ## Credits
 
 View Tracker was created by Johannes Schlier and David Steeb and is maintained
-by [b13 GmbH](https://b13.com/?utm_source=view_tracker&utm_medium=readme), Stuttgart, Germany.
+by [b13 GmbH](https://b13.com/?utm_source=readme&utm_medium=referral&utm_campaign=view-tracker), Stuttgart, Germany.
 
-[Find more TYPO3 extensions we have developed](https://b13.com/typo3-extensions?utm_source=view_tracker&utm_medium=readme)
+[Find more TYPO3 extensions we have developed](https://b13.com/typo3-extensions?utm_source=readme&utm_medium=referral&utm_campaign=view-tracker)
 that help us deliver value in client projects. As part of our work, we focus on
 testing and best practices to ensure long-term performance, reliability, and
 results in all our code.
