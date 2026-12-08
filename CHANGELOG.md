@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Documentation folder.** `Documentation/` describes installation, how
+  counting works, the Page module statistics, all site settings, records on
+  detail pages, privacy, countries, and troubleshooting, in one chapter
+  each, with screenshots of the backend in `Documentation/Images/`.
+
 ### Changed
 
+- **Shorter README.** The README covers installation and a quick start and
+  links to the chapters in `Documentation/`.
 - **Links to b13.com follow one scheme.** The README and the package
   links point to the View Tracker page and to View Tracker Pro on b13.com,
   and `composer.json` suggests View Tracker Pro and the two country
