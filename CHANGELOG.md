@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.2] — 2026-12-10
+
+### Changed
+
+- **Package listings link the documentation.** `composer.json` names the
+  documentation on b13.com as `support.docs`, so Packagist and the TYPO3
+  Extension Repository link the manual instead of the README.
+
 ## [1.5.1] — 2026-12-10
 
 ### Added
