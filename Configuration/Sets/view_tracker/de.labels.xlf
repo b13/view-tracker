@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" target-language="de" datatype="plaintext" original="EXT:view_tracker/Configuration/Sets/view_tracker/labels.xlf">
+        <header/>
+        <body>
+            <trans-unit id="categories.viewTracker">
+                <source>View Tracker</source>
+                <target>View Tracker</target>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.endpoint">
+                <source>Tracking endpoint</source>
+                <target>Tracking-Endpunkt</target>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.endpoint">
+                <source>URL path of the pixel below the site base, such as /_b13vt. Change it if a content blocker catches the default, then flush the caches.</source>
+                <target>URL-Pfad des Pixels unterhalb der Site-Basis, etwa /_b13vt. Ändern, wenn ein Content-Blocker den Standard abfängt, danach die Caches leeren.</target>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.pageTypes">
+                <source>Add the pixel to page types</source>
+                <target>Pixel für Seitentypen</target>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.pageTypes">
+                <source>Comma-separated page types that get the pixel without a template change, such as 0 or 0,7, or * for every HTML page. Empty: off.</source>
+                <target>Kommagetrennte Seitentypen, die das Pixel ohne Template-Änderung bekommen, etwa 0 oder 0,7, oder * für jede HTML-Seite. Leer: aus.</target>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.recordDetection">
+                <source>Detect records on detail pages</source>
+                <target>Datensätze auf Detailseiten erkennen</target>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.recordDetection">
+                <source>Count the record a detail page shows, such as a news article, for every route argument that a PersistedAliasMapper with a tableName maps.</source>
+                <target>Zählt den Datensatz, den eine Detailseite zeigt, etwa eine News, für jedes Routenargument, das ein PersistedAliasMapper mit tableName abbildet.</target>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.records">
+                <source>Record arguments</source>
+                <target>Datensatz-Argumente</target>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.records">
+                <source>Further arguments that name a record, as table:argument/path. They win over the automatic detection.</source>
+                <target>Weitere Argumente, die einen Datensatz benennen, als table:argument/path. Sie haben Vorrang vor der automatischen Erkennung.</target>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.pageModuleStatistics.visibleForAdminsOnly">
+                <source>Statistics for admins only</source>
+                <target>Statistik nur für Admins</target>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.pageModuleStatistics.visibleForAdminsOnly">
+                <source>Only admins see the statistics in the Page module.</source>
+                <target>Nur Admins sehen die Statistik im Seitenmodul.</target>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.pageModuleStatistics.visibleForGroups">
+                <source>Statistics for backend user groups</source>
+                <target>Statistik für Backend-Benutzergruppen</target>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.pageModuleStatistics.visibleForGroups">
+                <source>Comma-separated IDs of the backend user groups that see the statistics. Empty: everyone. Ignored if only admins see them.</source>
+                <target>Kommagetrennte IDs der Backend-Benutzergruppen, die die Statistik sehen. Leer: alle. Wird ignoriert, wenn nur Admins sie sehen.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Site settings in a category of their own.** The site settings editor
+  lists the settings under **View Tracker** instead of **Other**, each with
+  a short label and a description, in English and German.
 - **Shorter README.** The README covers installation and a quick start and
   links to the chapters in `Documentation/`.
 - **Links to b13.com follow one scheme.** The README and the package

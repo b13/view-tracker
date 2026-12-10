@@ -7,9 +7,11 @@ editor of the backend (the settings button of the site in the Sites module) or
 in `config/sites/<id>/settings.yaml`. The editor shows them only if the site
 imports the site set `b13/view-tracker`; see
 [Installation](Installation.md#add-the-site-set). Without the site set, the
-defaults apply. The editor lists them in the category **Other**.
+defaults apply. The editor lists them in the category **View Tracker**, with
+a short label and a description each, in English or German depending on the
+language of the backend user.
 
-![The site settings editor with the View Tracker settings in the category "Other": the URL path of the tracking pixel, the two visibility settings for the Page module statistics, the page types that get the pixel, record detection, and the list of further record arguments with the EXT:news default.](Images/site-settings.png)
+![The site settings editor with the category "View Tracker": tracking endpoint, the page types that get the pixel, record detection, the record arguments with the EXT:news default, and the two settings for who sees the statistics in the Page module, each with a short description.](Images/site-settings.png)
 
 | Setting | Type | Default | Purpose |
 |---|---|---|---|

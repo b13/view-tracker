@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="EXT:view_tracker/Configuration/Sets/view_tracker/labels.xlf">
+        <header/>
+        <body>
+            <trans-unit id="categories.viewTracker">
+                <source>View Tracker</source>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.endpoint">
+                <source>Tracking endpoint</source>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.endpoint">
+                <source>URL path of the pixel below the site base, such as /_b13vt. Change it if a content blocker catches the default, then flush the caches.</source>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.pageTypes">
+                <source>Add the pixel to page types</source>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.pageTypes">
+                <source>Comma-separated page types that get the pixel without a template change, such as 0 or 0,7, or * for every HTML page. Empty: off.</source>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.recordDetection">
+                <source>Detect records on detail pages</source>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.recordDetection">
+                <source>Count the record a detail page shows, such as a news article, for every route argument that a PersistedAliasMapper with a tableName maps.</source>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.records">
+                <source>Record arguments</source>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.records">
+                <source>Further arguments that name a record, as table:argument/path. They win over the automatic detection.</source>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.pageModuleStatistics.visibleForAdminsOnly">
+                <source>Statistics for admins only</source>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.pageModuleStatistics.visibleForAdminsOnly">
+                <source>Only admins see the statistics in the Page module.</source>
+            </trans-unit>
+            <trans-unit id="settings.view_tracker.pageModuleStatistics.visibleForGroups">
+                <source>Statistics for backend user groups</source>
+            </trans-unit>
+            <trans-unit id="settings.description.view_tracker.pageModuleStatistics.visibleForGroups">
+                <source>Comma-separated IDs of the backend user groups that see the statistics. Empty: everyone. Ignored if only admins see them.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>
