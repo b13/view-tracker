@@ -183,7 +183,7 @@ final class PageModuleStatisticsListener
             ];
         }
         $dataSets['total'] = [
-            'name' => 'Total (' . array_sum($totals) . ')',
+            'name' => LocalizationUtility::translate('LLL:EXT:view_tracker/Resources/Private/Language/locallang_be.xlf:statistics.total') . ' (' . array_sum($totals) . ')',
             'chartType' => 'line',
             'values' => $totals,
         ];

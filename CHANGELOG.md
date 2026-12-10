@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `composer.json` suggests View Tracker Pro and the two country
   extensions.
 
+### Fixed
+
+- **The total line of the charts is translated.** Its legend entry follows
+  the language of the backend user, like the rest of the statistics.
+
 ## [1.5.0] — 2026-12-02
 
 ### Added
