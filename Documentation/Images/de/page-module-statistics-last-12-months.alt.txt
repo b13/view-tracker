@@ -1,0 +1,1 @@
+Das Diagramm „Letzte 12 Monate“ der Seite „Home“: ein Balken pro Monat, nach Sprache gestapelt, mit einer Linie für die Summe.

@@ -1,0 +1,1 @@
+Das Diagramm „Letzte 7 Tage“ der Seite „Blog“: ein Balken pro Tag von Mittwoch bis heute, Dienstag, nach Sprache gestapelt, mit einer Linie für die Summe.

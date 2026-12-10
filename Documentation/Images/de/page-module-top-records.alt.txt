@@ -1,0 +1,1 @@
+Die View Statistiken einer News-Detailseite: das Diagramm der letzten 30 Tage und darunter die Tabelle „Meistgesehene Datensätze dieser Seite, gesamter Zeitraum“ mit zehn News, ihrem Typ und ihren Aufrufen; ein Eintrag ist als gelöscht markiert und mit Tabelle und uid benannt.
