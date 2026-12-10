@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   counting works, the Page module statistics, what the numbers mean, all
   site settings, records on detail pages, privacy, countries, and
   troubleshooting, in one chapter each, with screenshots of the backend
-  in English and German in `Documentation/Images/`.
+  in `Documentation/Images/`.
 
 ### Changed
 

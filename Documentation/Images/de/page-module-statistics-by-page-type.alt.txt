@@ -1,1 +1,0 @@
-Das Diagramm „Nach Seitentyp“ der Seite „Home“: die Aufrufe seit Beginn der Zählung für Seitentyp 0 und Seitentyp 1, nach Sprache gestapelt.
