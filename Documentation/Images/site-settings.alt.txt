@@ -1,1 +1,1 @@
-The site settings editor with the View Tracker settings in the category "Other": the URL path of the tracking pixel, the two visibility settings for the Page module statistics, the page types that get the pixel, record detection, and the list of further record arguments with the EXT:news default.
+The site settings editor with the category "View Tracker": tracking endpoint, the page types that get the pixel, record detection, the record arguments with the EXT:news default, and the two settings for who sees the statistics in the Page module, each with a short description.

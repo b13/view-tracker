@@ -1,0 +1,1 @@
+The chart "Last 7 days" for the page "Blog": one bar per day from Wednesday to today, Tuesday, stacked by language, with a line for the total.

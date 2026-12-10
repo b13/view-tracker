@@ -18,6 +18,8 @@ picked last is opened again on the next page.
 
 ![The View Statistics in the Page module of the page "Blog": buttons for Total, Last 7 days, Last 30 days, Last 12 months, and By Page Type above a bar chart of the views per day of the last 30 days, stacked by language, with a line for the total.](Images/page-module-statistics.png)
 
+![The chart "Last 7 days" for the page "Blog": one bar per day from Wednesday to today, Tuesday, stacked by language, with a line for the total.](Images/page-module-statistics-last-7-days.png)
+
 ![The chart "Last 12 months" for the page "Home": one bar per month, stacked by language, with a line for the total.](Images/page-module-statistics-last-12-months.png)
 
 ![The chart "Total" for the page "Home": one bar split into the shares of the English and the German page, with the views of each language in the legend.](Images/page-module-statistics-total.png)
