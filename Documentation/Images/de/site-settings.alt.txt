@@ -1,1 +1,0 @@
-Der Site-Settings-Editor mit der Kategorie „View Tracker“: Tracking-Endpunkt, die Seitentypen, die das Pixel bekommen, die Erkennung von Datensätzen, die Datensatz-Argumente mit der Vorgabe für EXT:news und die beiden Einstellungen, wer die Statistik im Seitenmodul sieht, jeweils mit einer kurzen Beschreibung.
