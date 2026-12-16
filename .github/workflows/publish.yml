@@ -4,10 +4,12 @@ on:
   push:
     tags:
       - '*'
+  workflow_dispatch:
 
 jobs:
   publish:
     name: Publish new version to TER
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     env:
       TYPO3_API_TOKEN: ${{ secrets.TYPO3_API_TOKEN }}
@@ -58,8 +60,55 @@ jobs:
       - name: Install tailor
         run: composer global require typo3/tailor --prefer-dist --no-progress
 
+      # TER shows support.docs of the uploaded composer.json as "Extension Manual".
+      # Only changes the copy that is uploaded, not the file in the repository.
+      - name: Use TER tracking for the docs link
+        run: |
+          composer="composer.json"
+          jq --indent 4 '(.support.docs // empty) |= if startswith("https://b13.com/") then sub("utm_source=packagist"; "utm_source=ter") else . end' "$composer" > "${RUNNER_TEMP}/composer.json"
+          mv "${RUNNER_TEMP}/composer.json" "$composer"
+
       - name: Publish to TER
         env:
           VERSION: ${{ steps.get-version.outputs.version }}
           COMMENT: ${{ steps.get-comment.outputs.comment }}
         run: php ~/.composer/vendor/bin/tailor ter:publish --comment "$COMMENT" "$VERSION"
+
+  # Sets the documentation, repository and issue links on the TER page from
+  # composer.json. Runs after a successful publish and on manual dispatch.
+  links:
+    name: Update TER links
+    needs: publish
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.publish.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TYPO3_EXTENSION_KEY: view_tracker
+      TYPO3_API_TOKEN: ${{ secrets.TYPO3_API_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.3
+          tools: composer
+
+      - name: Install tailor
+        run: composer global require typo3/tailor --prefer-dist --no-progress
+
+      - name: Update TER links
+        run: |
+          slug=$(jq -r .name composer.json | cut -d/ -f2)
+          docs=$(jq -r '.support.docs // .homepage' composer.json)
+          if [[ "$docs" == https://b13.com/* ]]; then
+            docs="${docs%%\?*}?utm_source=ter&utm_medium=referral&utm_campaign=${slug}"
+          fi
+          php ~/.composer/vendor/bin/tailor ter:update \
+            --composer "$(jq -r .name composer.json)" \
+            --manual "$docs" \
+            --repository "$(jq -r .support.source composer.json)" \
+            --issues "$(jq -r .support.issues composer.json)"
