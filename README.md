@@ -93,6 +93,9 @@ GPL-2.0-or-later—see the [LICENSE](LICENSE) file for details.
 - **[View Tracker Pro](https://b13.com/products/view-tracker-pro-for-typo3?utm_source=readme&utm_medium=referral&utm_campaign=view-tracker)**—dashboard widgets, data aggregation, and server-side analytics (browser, operating system, device type, and origin of the visit)
 - **[View Tracker CDN Country](https://github.com/b13/view-tracker-cdn-country)**—country detection via CDN headers (Cloudflare, Fastly, CloudFront)
 - **[View Tracker GeoIP](https://github.com/b13/view-tracker-geoip)**—country detection via a local MaxMind GeoIP database
+- **[Redirect Tracker](https://b13.com/typo3-extensions/redirect-tracker?utm_source=readme&utm_medium=referral&utm_campaign=view-tracker)**—counts hits on redirects and QR codes, enriched like page views
+- **[AI Bot Tracker](https://b13.com/typo3-extensions/ai-bot-tracker?utm_source=readme&utm_medium=referral&utm_campaign=view-tracker)**—counts the visits of AI crawlers and assistants, which View Tracker filters out as bots
+- **[Lost & Found](https://b13.com/typo3-extensions/lost-found?utm_source=readme&utm_medium=referral&utm_campaign=view-tracker)**—records the requests that end in a 404
 
 ## Credits
 
